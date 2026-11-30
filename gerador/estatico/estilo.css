@@ -294,3 +294,7 @@ a.card.resumo-home h3 { font-size: 24px; }
 .busca-mun-res{list-style:none;margin:8px 0 0;padding:0}
 .busca-mun-res li{padding:10px 2px;border-bottom:1px solid rgba(128,128,128,.25)}
 .busca-mun-res .links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:15px}
+.citar { margin-top: 32px; }
+.citar h2 { font-family: var(--titulo); font-size: 20px; margin: 0 0 8px; }
+.citar-d { color: var(--cinza); font-size: 14px; margin: 0 0 8px; }
+.citar-txt { font-size: 14px; background: var(--cor-claro); color: var(--cor-texto); padding: 10px 12px; border-radius: 6px; margin: 0 0 10px; user-select: all; overflow-wrap: anywhere; }

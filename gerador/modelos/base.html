@@ -60,6 +60,15 @@
 <div class="info-bar"><div class="miolo">Site atualizado automaticamente em {{ atualizado_em }}. Fonte: ANP.</div></div>
 <main id="conteudo" tabindex="-1">
 {% block conteudo %}{% endblock %}
+{% if not erro and not (caminho or "").startswith(("sobre", "contato", "privacidade", "sugestoes")) %}
+{# Como citar: o endereço escrito por extenso sobrevive quando alguém (ou uma IA) resume a página e cola o texto em outro lugar #}
+<section class="miolo citar" aria-labelledby="citar-t">
+<h2 id="citar-t">Como citar</h2>
+<p class="citar-d">Usou algum número desta página? Copie a fonte com o link:</p>
+<p class="citar-txt" id="citar-txt">Fonte: ANP (dados abertos), via Óleo em Números. {{ titulo }}. Atualizado em {{ atualizado_em }}. {{ site.url }}/{{ caminho }}</p>
+<p><button type="button" class="fam-btn" onclick="var t=document.getElementById('citar-txt').textContent,m=this.nextElementSibling;try{navigator.clipboard.writeText(t).then(function(){m.textContent='Fonte copiada.'},function(){m.textContent='Selecione o texto e copie.'})}catch(e){m.textContent='Selecione o texto e copie.'}">Copiar fonte</button> <span class="citar-d" aria-live="polite"></span></p>
+</section>
+{% endif %}
 {% set cartoes = continuar(secao, caminho) if not erro else [] %}
 {% if cartoes %}<section class="miolo continue" aria-labelledby="continue-t">
 <h2 id="continue-t">Continue explorando</h2>
