@@ -413,6 +413,16 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                  descricao=f"Produção mensal de petróleo e gás da {o['nome']}, campo a campo. "
                            f"{fmt_inteligente(o['boe'])} mil boe/d operados em {mes}. Dados da ANP.")
 
+    # Série mensal por grupo operador, para outros sites da família (Investimento em Números) lerem.
+    # Produção operada: 100% do campo fica com a operadora, como a ANP publica.
+    (saida / "dados").mkdir(parents=True, exist_ok=True)
+    (saida / "dados" / "operadoras.json").write_text(json.dumps({
+        "fonte": "ANP", "unidade": "mil boe/d", "ultimo": ag["ultimo"],
+        "nota": "Produção operada: 100% do campo fica com a operadora.",
+        "operadoras": [{"nome": o["nome"], "slug": o["slug"], "periodo": o["serie"]["periodo"], "boe": o["serie"]["boe"]}
+                       for o in ag["operadores"] if o.get("serie") and o["nome"] != DESCONHECIDO],
+    }, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
     escrever("campos/", "listas.html", secao="campos", tipo="campos", itens=ag["campos"],
              titulo="Campos de petróleo e gás do Brasil", h1="Campos produtores",
              sub=f"Todos os {len(ag['campos'])} campos com produção em {mes}, do maior para o menor. "
