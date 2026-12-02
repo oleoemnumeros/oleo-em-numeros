@@ -617,16 +617,21 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                  descricao=(f"Os {len(lista_mes)} municípios que receberam royalties de petróleo em {ult}, do maior para o menor. "
                             + (f"{lista_mes[0]['nome']} ({lista_mes[0]['uf']}) lidera com {dinheiro(lista_mes[0]['ultimo_mes'])}. " if lista_mes else "")
                             + "Dados da ANP."))
+        # siglas dos estados cujos municípios mais recebem (a busca costuma vir com a sigla: "royalties por município rj")
+        ufs_top = [e["uf"] for e in sorted(R["estados"], key=lambda e: -(e.get("mun_total12") or 0))[:4] if e.get("uf")]
+        lider = max(R["municipios"], key=lambda m: m.get("r12") or 0) if R["municipios"] else None
         escrever("royalties/", "royalties_brasil.html", secao="royalties", R=R, B=R["brasil"],
-                 titulo=f"Royalties do petróleo por município em {R['ultimo'][:4]}: quanto cada cidade recebe",
-                 descricao=f"Quanto cada município e cada estado recebe de royalties de petróleo e participação especial, "
-                           f"mês a mês, com ranking e valor por habitante. Dados da ANP até {ult}.")
+                 titulo=(f"Royalties do petróleo por município em {R['ultimo'][:4]}: quanto cada cidade "
+                         + (f"do {', '.join(ufs_top[:-1])} e {ufs_top[-1]} recebe" if len(ufs_top) >= 2 else "recebe")),
+                 descricao=((f"{lider['nome']} ({lider['uf']}) lidera com {dinheiro(lider['r12'])} em 12 meses. " if lider else "")
+                            + f"Veja quanto cada município e cada estado recebe de royalties de petróleo e participação especial, "
+                              f"mês a mês, com ranking e valor por habitante. Dados da ANP até {ult}."))
         for e in R["estados"]:
             valores, unidade = escala(e["serie_mun"])
             e["grafico"] = {"valores": valores, "unidade": unidade}
             escrever(f"royalties/{e['slug']}/", "royalties_estado.html", secao="royalties", R=R, e=e,
                      prod_estado=prod.get(e["uf"]), campos_estado=campos_uf.get(e["uf"], []),
-                     titulo=f"Royalties de petróleo {e['de']} em {R['ultimo'][:4]}: quanto cada município recebe",
+                     titulo=f"Royalties do petróleo por município {e['de']} ({e['uf']}) em {R['ultimo'][:4]}: quanto cada cidade recebe",
                      descricao=f"Royalties de petróleo e gás recebidos pelos municípios {e['de']}: "
                                f"{dinheiro(e['mun_total12'], False)} em 12 meses. Ranking, mês a mês e por habitante. Dados da ANP.")
         familia = carregar_familia(Path(dados) / "familia", rede=not teste and os.environ.get("OLEO_SEM_REDE") != "1")
