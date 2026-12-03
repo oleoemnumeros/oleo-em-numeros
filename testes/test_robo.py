@@ -1092,7 +1092,7 @@ def test_paginas_de_resumo(base, tmp_path):
     # imagem do resumo (padrão da família): card.png ao lado da página, prévia do link e botão "Baixar imagem"
     from PIL import Image
     assert Image.open(site / "resumo" / ultimo / "card.png").size == (1200, 630)
-    assert Image.open(site / "resumo" / ultimo / "card-instagram.png").size == (1080, 1350)   # Instagram
+    assert Image.open(site / "resumo" / ultimo / "card-instagram.png").size == (1080, 1080)   # Instagram
     assert 'id="post-ig"' in html and 'data-compartilhar-ig="card-instagram.png"' in html and "#" not in x   # X sem hashtags
     assert f'resumo/{ultimo}/card.png">' in html and "Baixar imagem" in html and 'href="card.png" download=' in html
     assert '"#17758C"' in (site / "familia-compartilhar.js").read_text("utf-8")
@@ -1283,7 +1283,7 @@ def test_resumo_semanal_dos_combustiveis(base, tmp_path):
     html = (pg / "index.html").read_text("utf-8")
     assert "Gasolina sobe 3 centavos e vai a R$ 6,54 na semana" in html
     assert 'content="https://oleoemnumeros.com.br/resumo/semana/2026-11-14/card.png"' in html
-    assert Image.open(pg / "card.png").size == (1200, 630) and Image.open(pg / "card-instagram.png").size == (1080, 1350)
+    assert Image.open(pg / "card.png").size == (1200, 630) and Image.open(pg / "card-instagram.png").size == (1080, 1080)
     x = re.search(r'<textarea id="post-x"[^>]*>(.*?)</textarea>', html, re.S).group(1)
     assert "#" not in x and len(re.sub(r"https?://\S+", "x" * 23, x)) <= 280
     assert "Bahia" in html and "Salvador/BA" in html

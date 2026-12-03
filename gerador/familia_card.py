@@ -9,7 +9,7 @@ variação (verde quando é boa notícia, vermelho quando é ruim, cinza quando 
 últimos meses (uma ou mais séries, com legenda) e a linha da fonte com o endereço da página.
 
 `gera_card` grava duas imagens com os mesmos números: a horizontal (1200x630, X, LinkedIn, WhatsApp e prévia
-do link) e a vertical do Instagram (1080x1350), ao lado, com "-instagram" no nome (card.png -> card-instagram.png).
+do link) e a vertical do Instagram (1080x1080, quadrada: o feed não corta), ao lado, com "-instagram" no nome (card.png -> card-instagram.png).
 
 Sem o Pillow, `gera_card` devolve False e o site sai igual, só sem a imagem.
 """
@@ -128,38 +128,49 @@ def dominio(portal: str) -> str:
 
 
 def _instagram(destino: Path, portal: str, cor: str, titulo: str, numeros, barras, series, rodape, rotulos) -> None:
-    """Versão vertical (1080x1350) para o feed do Instagram: título grande, números um embaixo do outro, barras e o site."""
-    w, h, m = 1080, 1350, 70
+    """Versão quadrada (1080x1080) para o feed do Instagram: entra inteira, sem o Instagram cortar o topo ou o fim.
+    Título grande, números em duas colunas, barras e o site."""
+    w = h = 1080
+    m = 70
     base_cor, txt_cor = _rgb(cor), cor_texto(cor)
     im = Image.new("RGB", (w, h), FUNDO)
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, w, 16], fill=base_cor)
     primeiro, _, resto = portal.partition(" ")
-    f = _fonte(True, 44)
-    d.text((m, 62), primeiro + " ", font=f, fill=TINTA)
-    d.text((m + d.textlength(primeiro + " ", font=f), 62), resto, font=f, fill=txt_cor)
+    f = _fonte(True, 42)
+    d.text((m, 56), primeiro + " ", font=f, fill=TINTA)
+    d.text((m + d.textlength(primeiro + " ", font=f), 56), resto, font=f, fill=txt_cor)
     tit, _, sub = titulo.partition(" · ")
-    d.text((m, 150), tit, font=_cabe(d, tit, True, 72, w - 2 * m, 36), fill=TINTA)
+    d.text((m, 132), tit, font=_cabe(d, tit, True, 66, w - 2 * m, 34), fill=TINTA)
+    y0 = 222
     if sub:
-        d.text((m, 240), sub, font=_cabe(d, sub, False, 44, w - 2 * m, 24), fill=APAGADO)
+        d.text((m, 222), sub, font=_cabe(d, sub, False, 40, w - 2 * m, 22), fill=APAGADO)
+        y0 = 280
     numeros = numeros[:4]
     tem_barras = bool(barras) and any(v is not None for _, vs in barras for v in vs)
-    passo, y = (150, 335) if tem_barras else (210, 360)
-    for rot, val, var, boa in numeros:
-        d.text((m, y), rot, font=_cabe(d, rot, False, 32, w - 2 * m), fill=APAGADO)
-        fv = _cabe(d, val, True, 76, (w - 2 * m) * 0.55, 30)
-        d.text((m, y + 42), val, font=fv, fill=TINTA)
+    cols = 1 if len(numeros) == 1 else 2
+    linhas = -(-len(numeros) // cols) if numeros else 0
+    larg = (w - 2 * m) / cols
+    if tem_barras:
+        tv, alto = 58, 178
+        y0 += 30
+    else:  # sem gráfico: números maiores, no meio do espaço livre
+        tv, alto = (92, 230) if linhas == 1 else (80, 230)
+        y0 += max(30, (h - 170 - y0 - linhas * alto) // 2)
+    for k, (rot, val, var, boa) in enumerate(numeros):
+        x, y = m + (k % cols) * larg, y0 + (k // cols) * alto
+        d.text((x, y), rot, font=_cabe(d, rot, False, 30, larg - 20, 16), fill=APAGADO)
+        d.text((x, y + 40), val, font=_cabe(d, val, True, tv, larg - 20, 26), fill=TINTA)
         if var:
             cor_var = APAGADO if boa is None else (BOM if boa else RUIM)
-            xv = m + d.textlength(val, font=fv) + 28
-            d.text((xv, y + 42 + 76 - 8), var, font=_cabe(d, var, True, 32, w - m - xv, 16), fill=cor_var, anchor="ls")
-        y += passo
+            d.text((x, y + 40 + tv + 12), var, font=_cabe(d, var, True, 28, larg - 20, 14), fill=cor_var)
     if tem_barras:
-        _barras(d, barras, series, rotulos, base_cor, m, w - m, y + 40, h - 190, y + 4, 24)
-    d.text((m, h - 112), dominio(portal), font=_fonte(True, 40), fill=txt_cor)
+        topo = y0 + linhas * alto + 10
+        _barras(d, barras, series, rotulos, base_cor, m, w - m, topo + 30, h - 175, topo, 22)
+    d.text((m, h - 108), dominio(portal), font=_fonte(True, 38), fill=txt_cor)
     fonte = re.sub(r"\s·\s\S+\.com\.br\S*$", "", rodape or "")
     if fonte:
-        d.text((m, h - 50), fonte, font=_cabe(d, fonte, False, 26, w - 2 * m, 14), fill=APAGADO, anchor="lm")
+        d.text((m, h - 48), fonte, font=_cabe(d, fonte, False, 26, w - 2 * m, 14), fill=APAGADO, anchor="lm")
     im.save(destino.with_name(destino.stem + "-instagram.png"), optimize=True)
 
 
@@ -245,7 +256,7 @@ def bloco_imagem(nome_download: str, alt: str) -> str:
             'style="text-decoration:none" data-goatcounter-click="baixar-imagem-resumo" data-goatcounter-title="Baixar imagem do resumo">'
             '<span>Baixar imagem</span></a></div>'
             '<div data-fam-ig><h3>Para o Instagram</h3>'
-            f'<img src="card-instagram.png" alt="{html.escape(alt)} (formato do Instagram)" width="1080" height="1350" loading="lazy" '
+            f'<img src="card-instagram.png" alt="{html.escape(alt)} (formato do Instagram)" width="1080" height="1080" loading="lazy" '
             'onerror="var b=this.closest(\'[data-fam-ig]\');if(b)b.remove()" '
             'style="display:block;width:min(100%,340px);height:auto;border-radius:8px;border:1px solid rgba(128,128,128,.3)">'
             f'<textarea id="post-ig" class="fam-post" readonly rows="8" style="{estilo_txt};margin-top:8px"></textarea>'
