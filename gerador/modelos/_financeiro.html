@@ -3,6 +3,7 @@
 <div class="cartao">
 <div class="linha-titulo"><h2>Resultados trimestrais ({{ f.ticker }})</h2><a href="{{ u('resultados/') }}">Comparar com as outras listadas</a></div>
 <p class="legenda">Demonstrações consolidadas entregues à CVM · último trimestre: {{ t.rotulo }}</p>
+<p class="legenda"><a href="https://investimentoemnumeros.com.br/acoes/{{ f.ticker|lower }}/" data-goatcounter-click="continue/oleo-investimento" data-goatcounter-title="Ação {{ f.ticker }} no Investimento em Números">{{ f.ticker }} na bolsa: cotação, P/L, P/VP e dividendos</a> · Investimento em Números</p>
 <div class="kpis kpis-6">
 {{ kpi('Receita líquida', reais(t.receita), '', None, '', principal=True) }}
 {{ kpi('EBITDA calculado', reais(t.ebitda), '', ('margem de ' ~ fmt(t.margem_ebitda, 1) ~ '%') if t.margem_ebitda is not none else None) }}
