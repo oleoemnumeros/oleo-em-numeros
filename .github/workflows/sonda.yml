@@ -1,0 +1,24 @@
+name: sonda
+on:
+  push:
+    branches: [sonda-royalties]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    env:
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_TOKEN: ${{ secrets.RELAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with: {path: dados/brutos, key: brutos-x, restore-keys: brutos-}
+      - run: python -m robo.royalties --sem-baixar || python -m robo.royalties
+      - run: |
+          mkdir -p sonda/out && cp dados/processados/royalties.json sonda/out/ && gzip -9 sonda/out/royalties.json
+          git config user.name sonda && git config user.email sonda@x
+          git add sonda/out && git commit -m out && git push
