@@ -238,6 +238,8 @@ tr.eu th { font-weight: 600; }
 
 .familia-links{list-style:none;padding:0;margin:0}
 .familia-links li{margin:.5em 0}
+.familia-links.colunas{columns:3 12em;column-gap:2em}
+.familia-links.colunas li{break-inside:avoid;margin:.3em 0}
 
 /* Continue explorando (fim da página, entre os portais da família) */
 .continue { margin-top: 32px; }

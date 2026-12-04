@@ -38,7 +38,7 @@ from .refino import preparar as preparar_refino
 from .resumo import _mes_antes, manchete as resumo_manchete, montar as montar_resumo, resumo_dados, resumo_meses  # noqa: F401
 from .mapa import gerar_mapa
 from .pocos import gerar_pocos
-from .royalties import dinheiro, escala, preparar as preparar_royalties, resumo_municipio
+from .royalties import dinheiro, escala, preparar as preparar_royalties, resumo_fep, resumo_municipio
 from .familia_card import TEXTO_COMPARTILHE, bloco_imagem, gera_card, sem_imagem, seta
 from .familia import carregar as carregar_familia, chave_cidade, continuar as continuar_cartoes
 
@@ -635,7 +635,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                      descricao=f"Royalties de petróleo e gás recebidos pelos municípios {e['de']}: "
                                f"{dinheiro(e['mun_total12'], False)} em 12 meses. Ranking, mês a mês e por habitante. Dados da ANP.")
         familia = carregar_familia(Path(dados) / "familia", rede=not teste and os.environ.get("OLEO_SEM_REDE") != "1")
-        indice = sorted([m["nome"], m["uf"], f"/royalties/{m['estado_slug']}/{m['slug']}/"] for m in R["municipios"])
+        indice = sorted([m["nome"], m["uf"], f"/royalties/{m['estado_slug']}/{m['slug']}/"] for m in R["municipios"] + R["so_fep"])
         (saida / "royalties").mkdir(parents=True, exist_ok=True)
         (saida / "royalties" / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), "utf-8")
         # preço dos combustíveis do mesmo município (só quando o nome é único no estado: não arriscamos ligar a cidade errada)
@@ -660,6 +660,31 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                                 f"{dinheiro(m['r12'], False)} em 12 meses. Mês a mês desde 2018 e ranking. Dados da ANP."
                                 if m["r12"] > 0 else
                                 f"{m['nome']} ({m['uf']}): royalties de petróleo recebidos mês a mês desde 2018, participação especial e ranking. Dados da ANP."))
+        # quem só recebe pelo Fundo Especial do Petróleo (não produtores): uma página por município
+        produtores_uf: dict = {}
+        for m in R["ranking"]:
+            if len(produtores_uf.setdefault(m["uf"], [])) < 3:
+                produtores_uf[m["uf"]].append(m)
+        for e in R["estados"]:
+            lista_e = e.get("so_fep") or []
+            for i, m in enumerate(lista_e):
+                m["familia"] = familia.get(chave_cidade(m["nome"], m["uf"]), [])
+                cand = nomes_preco.get((m["uf"], slug(m["nome"])), [])
+                preco = cand[0] if len(cand) == 1 else None
+                m["resumo"] = resumo_fep(m)
+                valores, unidade = escala(m["fep"]["serie"])
+                m["grafico"] = {"valores": valores, "unidade": unidade}
+                vizinhos = lista_e[max(0, i - 3):i] + lista_e[i + 1:i + 4]
+                f = m["fep"]
+                escrever(f"royalties/{e['slug']}/{m['slug']}/", "royalties_fep.html", secao="royalties", R=R, m=m,
+                         nome_busca=f"{m['nome']} ({m['uf']})", n_fep_uf=len(lista_e), vizinhos=vizinhos,
+                         produtores=produtores_uf.get(m["uf"], []),
+                         preco=preco, preco_path=f"precos/{preco['estado_slug']}/{preco['slug']}/" if preco else None,
+                         titulo=f"Quanto {m['nome']} ({m['uf']}) recebe de royalties em {f['meses'][-1][:4]}: {dinheiro(f['r12'])} em 12 meses",
+                         descricao=(f"{m['nome']} ({m['uf']}) não produz petróleo, mas recebe royalties pelo Fundo Especial do Petróleo: "
+                                    f"{dinheiro(f['ultimo_mes'], False)} em {f['mes_extenso']} e {dinheiro(f['r12'], False)} em 12 meses"
+                                    + (f", {fmt(f['pct_fpm'], 1)}% do FPM" if f["pct_fpm"] else "")
+                                    + ". Mês a mês e por ano. Dados do Tesouro Nacional.")[:300])
     # ---------- municípios: uma porta de entrada para royalties e preço dos combustíveis ----------
     if R or PR:
         mun: dict = {}
@@ -667,6 +692,10 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
             x = mun.setdefault((m["uf"], slug(m["nome"])), {"n": m["nome"], "uf": m["uf"], "r": "", "p": "", "v": 0, "g": None})
             x["r"] = f"royalties/{m['estado_slug']}/{m['slug']}/"
             x["v"] = round(m.get("r12") or 0)
+        for m in (R["so_fep"] if R else []):
+            x = mun.setdefault((m["uf"], slug(m["nome"])), {"n": m["nome"], "uf": m["uf"], "r": "", "p": "", "v": 0, "g": None})
+            x["r"] = f"royalties/{m['estado_slug']}/{m['slug']}/"
+            x["v"] = round(m["fep"]["r12"])
         for m in (PR["municipios"] if PR else []):
             x = mun.setdefault((m["uf"], slug(m["nome"])), {"n": m["nome"], "uf": m["uf"], "r": "", "p": "", "v": 0, "g": None})
             x["p"] = f"precos/{m['estado_slug']}/{m['slug']}/"
@@ -695,7 +724,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     escrever("noticias/", "noticias.html", secao="noticias", titulo="Notícias do setor de petróleo e gás",
              descricao="Manchetes diárias de petróleo e gás, com links para os números de cada empresa e campo.",
              noticias=noticias[:200], noindex=True)
-    escrever("sobre/", "sobre.html", secao="sobre", titulo="Sobre e metodologia",
+    escrever("sobre/", "sobre.html", secao="sobre", R_fep_inicio=(R["fep"]["inicio"] if R and R.get("fep") else None), titulo="Sobre e metodologia",
              descricao="De onde vêm os dados do Óleo em Números e como os números são calculados.")
     escrever("sugestoes/", "sugestoes.html", secao="sugestoes", titulo="Sugestões e críticas",
              descricao="Envie uma sugestão, crítica ou correção para o Óleo em Números. A mensagem chega por e-mail e é lida por uma pessoa.")

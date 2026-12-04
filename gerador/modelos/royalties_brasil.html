@@ -59,6 +59,18 @@
 </div>
 </section>
 
+{% if R.fep %}
+<section class="miolo secao" id="fundo-especial">
+<div class="cartao">
+<h2>Fundo Especial do Petróleo: todo município recebe</h2>
+<p>Além dos {{ fmt(B.n_municipios) }} municípios que recebem direto da ANP, uma parte dos royalties forma o Fundo Especial do Petróleo, que o Tesouro Nacional divide entre todos os municípios do país pelas regras do FPM. Nos últimos 12 meses, até {{ R.fep.mes_extenso }}, foram <strong>{{ dinheiro(R.fep.total12, False) }}</strong> para {{ fmt(R.fep.n) }} municípios. Veja quanto recebeu cada cidade do seu estado:</p>
+<ul class="familia-links colunas">
+{% for e in R.estados|sort(attribute='nome') if e.so_fep %}<li><a href="{{ u('royalties/' ~ e.slug ~ '/') }}#fundo-especial">{{ e.nome }}</a> <span class="legenda">· {{ fmt(e.so_fep|length) }} municípios</span></li>
+{% endfor %}</ul>
+</div>
+</section>
+{% endif %}
+
 <section class="miolo secao">
 <div class="explica">
 <p class="explica-titulo">Como funciona</p>
@@ -72,7 +84,24 @@
   function norm(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
   var lista = Object.keys(mapa).map(function (k) { return { k: k, n: norm(k), s: norm(k.replace(/ \([A-Z]{2}\)$/, "")) }; });
   // aceita o nome sem acento e sem a UF, sem depender da lista de sugestões (que nem todo navegador mostra)
+  // o índice completo (inclusive quem só recebe pelo Fundo Especial) chega na primeira vez que a busca é usada
+  var carga = null, pronto = false;
+  function carrega() {
+    if (!carga) carga = fetch({{ u('royalties/indice.json')|tojson }}).then(function (r) { return r.json(); }).then(function (d) {
+      var dl = document.getElementById("lista-mun"), frag = document.createDocumentFragment();
+      d.forEach(function (x) {
+        var k = x[0] + " (" + x[1] + ")";
+        if (mapa[k]) return;
+        mapa[k] = x[2]; lista.push({ k: k, n: norm(k), s: norm(x[0]) });
+        var o = document.createElement("option"); o.value = k; frag.appendChild(o);
+      });
+      dl.appendChild(frag);
+    }).catch(function () {}).then(function () { pronto = true; });
+    return carga;
+  }
+  campo.addEventListener("focus", carrega);
   function ir() {
+    if (!pronto) { carrega().then(ir); return; }
     var q = norm(campo.value);
     if (!q) return;
     if (mapa[campo.value]) { location.href = mapa[campo.value]; return; }
