@@ -85,6 +85,11 @@ jobs:
       - name: Royalties (ANP)
         run: python -m robo.royalties || echo "::warning::Leitura dos royalties falhou; o site sai sem a seção de royalties."
 
+      # Fundo Especial do Petróleo (Tesouro, via Economia em Números): a parte dos royalties que vai para todos os
+      # municípios; se falhar, as páginas saem só com os royalties da ANP
+      - name: Fundo Especial do Petróleo (Tesouro)
+        run: python -m robo.fep || echo "::warning::Leitura do Fundo Especial falhou; as páginas saem sem ele."
+
       # limites dos campos e posição dos poços (mapa): se o download falhar, usa a última cópia;
       # sem cópia nenhuma, o site sai sem a aba Mapa, nunca deixa de publicar
       - name: Recupera os shapefiles do mapa

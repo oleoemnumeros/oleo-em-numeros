@@ -114,9 +114,116 @@ def preparar(pasta: Path) -> dict | None:
     brasil["serie_total"] = [a + b for a, b in zip(brasil["serie_mun"], brasil["serie_est"])]
     brasil["mun_r12_ant"] = sum(m["r12_ant"] for m in municipios)
     brasil["var12_mun"] = _var(brasil["mun_r12"], brasil["mun_r12_ant"])
-    return {"meses": meses, "ultimo": r["ultimo"], "ultimo_tri": r["ultimo_tri"], "ult4": ult4,
-            "municipios": municipios, "ranking": ativos, "estados": estados, "brasil": brasil,
-            "mes_extenso": mes_extenso(r["ultimo"])}
+    R = {"meses": meses, "ultimo": r["ultimo"], "ultimo_tri": r["ultimo_tri"], "ult4": ult4,
+         "municipios": municipios, "ranking": ativos, "estados": estados, "brasil": brasil,
+         "mes_extenso": mes_extenso(r["ultimo"])}
+    _fundo_especial(pasta, R)
+    return R
+
+
+def _nota_ano(meses: list, ano: str) -> str:
+    """'' para ano completo; '(até setembro)', '(a partir de novembro)' ou '(de março a agosto)' para ano parcial."""
+    do_ano = [m for m in meses if m.startswith(ano)]
+    if len(do_ano) == 12:
+        return ""
+    nome = lambda m: mes_extenso(m).split(" de ")[0]  # noqa: E731
+    if do_ano[0].endswith("-01"):
+        return f"(até {nome(do_ano[-1])})"
+    if do_ano[-1].endswith("-12"):
+        return f"(a partir de {nome(do_ano[0])})"
+    return f"(de {nome(do_ano[0])} a {nome(do_ano[-1])})"
+
+
+def _fep_resumo(x: dict, meses: list) -> dict:
+    """Série do Fundo Especial de um município -> números das páginas."""
+    n = len(meses)
+    fep, fpm = x["fep"], x["fpm"]
+    r12, r12_ant, fpm12 = sum(fep[-12:]), sum(fep[-24:-12]) if n >= 24 else None, sum(fpm[-12:])
+    anos = _por_ano(meses, fep)
+    return {"meses": meses, "serie": fep, "ultimo_mes": fep[-1], "r12": r12,
+            "var12": _var(r12, r12_ant) if r12_ant else None,
+            "pct_fpm": r12 / fpm12 * 100 if fpm12 else None, "fpm12": fpm12,
+            "anos": [{"ano": a, "valor": v, "nota": _nota_ano(meses, a)} for a, v in sorted(anos.items(), reverse=True)],
+            "serie_ult12": [{"mes": m, "valor": v} for m, v in zip(meses[-12:][::-1], fep[-12:][::-1])],
+            "mes_extenso": mes_extenso(meses[-1])}
+
+
+def _fundo_especial(pasta: Path, R: dict) -> None:
+    """Fundo Especial do Petróleo (robo/fep.py): entra nas páginas de quem já recebe royalties direto da ANP e cria
+    a lista R["so_fep"] dos municípios que só recebem pelo fundo (os não produtores), com página própria.
+    Sem o arquivo, nada muda."""
+    arq = pasta / "fep.json"
+    R["so_fep"], R["fep"] = [], None
+    for m in R["municipios"]:
+        m["fep"] = None
+    if not arq.exists():
+        return
+    d = json.loads(arq.read_text("utf-8"))
+    meses = d["meses"]
+    if len(meses) < 12:
+        return
+    por_ibge = {str(m["ibge"]): m for m in R["municipios"] if m.get("ibge")}
+    usados = {(m["uf"], m["slug"]) for m in R["municipios"]}
+    estados = {e["uf"]: e for e in R["estados"]}
+    so = []
+    for cod, x in d["mun"].items():
+        if x["uf"] not in UFS:
+            continue
+        f = _fep_resumo(x, meses)
+        m = por_ibge.get(cod)
+        if m is not None:
+            m["fep"] = f
+            continue
+        if f["r12"] <= 0 or (x["uf"], slug(x["nome"])) in usados:
+            continue
+        if x["uf"] not in estados:   # estado sem nenhum município produtor: ganha a página só com o fundo
+            art, nome = UFS[x["uf"]]
+            e = {"uf": x["uf"], "nome": nome, "de": f"{art} {nome}", "slug": slug(nome), "proprio": None, "municipios": [],
+                 "n_municipios": 0, "mun_total12": 0.0, "mun_r12": 0.0, "mun_pe12": 0.0, "serie_mun": [0.0] * len(R["meses"]),
+                 "total12": 0.0, "so_fundo": True}
+            estados[x["uf"]] = e
+            R["estados"].append(e)
+        e = estados[x["uf"]]
+        pop = x.get("populacao")
+        so.append({"nome": x["nome"], "uf": x["uf"], "ibge": cod, "slug": slug(x["nome"]), "populacao": pop,
+                   "estado_slug": e["slug"], "estado_nome": e["nome"], "estado_de": e["de"], "fep": f,
+                   "per_capita": f["r12"] / pop if pop else None})
+    # posição no estado e no país entre os que só recebem pelo fundo; a lista de cada estado vai na página do estado
+    so.sort(key=lambda m: (-m["fep"]["r12"], m["nome"]))
+    for i, m in enumerate(so, start=1):
+        m["rank_fep"] = i
+    for e in R["estados"]:
+        e["so_fep"] = [m for m in so if m["uf"] == e["uf"]]
+        for i, m in enumerate(e["so_fep"], start=1):
+            m["rank_fep_uf"] = i
+        e["fep12_so"] = sum(m["fep"]["r12"] for m in e["so_fep"])
+        com = [m["fep"]["r12"] for m in R["municipios"] if m["uf"] == e["uf"] and m.get("fep")]
+        e["fep12_todos"] = e["fep12_so"] + sum(com)
+        e["n_fep"] = len(e["so_fep"]) + len(com)
+    for m in so:
+        e = estados[m["uf"]]
+        m["media_uf"] = e["fep12_todos"] / e["n_fep"] if e["n_fep"] else None
+    R["so_fep"] = so
+    tot12 = sum(_fep_resumo(x, meses)["r12"] for x in d["mun"].values())
+    R["fep"] = {"meses": meses, "ultimo": meses[-1], "mes_extenso": mes_extenso(meses[-1]), "inicio": mes_extenso(meses[0]),
+                "n": len(d["mun"]), "n_so": len(so), "total12": tot12}
+
+
+def resumo_fep(m: dict) -> str:
+    """'Em resumo' da página de quem só recebe pelo Fundo Especial."""
+    f, nome = m["fep"], f"{m['nome']} ({m['uf']})"
+    partes = [f"{nome} não produz petróleo nem está entre os municípios afetados pela produção, mas recebe royalties pelo "
+              f"Fundo Especial do Petróleo: {dinheiro(f['r12'], False)} nos últimos 12 meses"]
+    if f["var12"] is not None:
+        partes[0] += f", {fmt(abs(f['var12']) * 100, 0)}% {'a mais' if f['var12'] >= 0 else 'a menos'} que nos 12 meses anteriores"
+    partes[0] += "."
+    if f["ultimo_mes"] > 0:
+        partes.append(f"Em {f['mes_extenso']}, foram {dinheiro(f['ultimo_mes'], False)}.")
+    if f["pct_fpm"]:
+        partes.append(f"O valor equivale a {fmt(f['pct_fpm'], 1)}% do que a cidade recebe de FPM no mesmo período.")
+    if m.get("per_capita") and m["per_capita"] >= 1:
+        partes.append(f"Por habitante, dá {dinheiro(m['per_capita'], False)} por ano.")
+    return " ".join(partes)
 
 
 def resumo_municipio(m: dict, R: dict) -> str:

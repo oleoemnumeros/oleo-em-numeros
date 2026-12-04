@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kpi, var_classe %}
+{% block conteudo %}{% set f = m.fep %}
+<section class="miolo cabeca">
+<nav class="trilha" aria-label="Você está em"><a href="{{ u('royalties/') }}">Royalties</a><span aria-hidden="true"> / </span><a href="{{ u('royalties/' ~ m.estado_slug ~ '/') }}">{{ m.estado_nome }}</a><span aria-hidden="true"> / </span><span aria-current="page">{{ m.nome }}</span></nav>
+<h1>Quanto {{ m.nome }} ({{ m.uf }}) recebe de royalties de petróleo</h1>
+<p class="sub">Pelo Fundo Especial do Petróleo · {{ m.rank_fep_uf }}º {{ m.estado_de }} entre {{ fmt(n_fep_uf) }} municípios não produtores · pagamentos até {{ f.mes_extenso }}</p>
+<div class="kpis kpis-dinheiro">
+{{ kpi('Recebido no mês', dinheiro(f.ultimo_mes), '', 'em ' ~ f.mes_extenso, '', principal=True) }}
+{{ kpi('Em 12 meses', dinheiro(f.r12), '', (fmt_var(f.var12) ~ ' sobre os 12 anteriores') if f.var12 is not none else None, var_classe(f.var12)) }}
+{{ kpi('Por habitante', dinheiro(m.per_capita) if m.per_capita else '—', '', 'por ano · população ' ~ fmt(m.populacao) if m.populacao else None) }}
+{{ kpi('Perto do FPM', (fmt(f.pct_fpm, 1) ~ '%') if f.pct_fpm else '—', '', 'do FPM recebido em 12 meses') }}
+</div>
+<div class="cartao resumo">
+<p class="olho">Em resumo</p>
+<p>{{ m.resumo }}</p>
+</div>
+</section>
+
+<section class="miolo secao">
+<div class="cartao">
+<h2>Royalties do Fundo Especial por mês</h2>
+<p class="legenda">{{ m.grafico.unidade }} · por mês de crédito, desde {{ mes_extenso(f.meses[0]) }}</p>
+{{ linha(m.grafico.valores, f.meses, 'Royalties do Fundo Especial do Petróleo recebidos por ' ~ m.nome ~ ', em ' ~ m.grafico.unidade, zero=True) }}
+<p class="nota">Fonte: Tesouro Nacional, transferências constitucionais aos municípios (linha "Royalties / FEP"). O valor acompanha a produção e o preço do petróleo: sobe e desce junto com os royalties do país inteiro.</p>
+</div>
+</section>
+
+<section class="miolo secao lado">
+<div class="cartao principal">
+<h2>Por ano</h2>
+<div class="tabela">
+<table>
+<thead><tr><th>Ano</th><th class="n">Recebido</th></tr></thead>
+<tbody>
+{% for a in f.anos %}
+<tr><td>{{ a.ano }}{% if a.nota %} <span class="legenda">{{ a.nota }}</span>{% endif %}</td><td class="n"><strong>{{ dinheiro(a.valor) }}</strong></td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if m.media_uf %}<p class="nota">A média dos municípios {{ m.estado_de }} é de {{ dinheiro(m.media_uf) }} em 12 meses. Cidades maiores recebem mais, porque o fundo segue a mesma regra do FPM, que cresce com a população.</p>{% endif %}
+</div>
+<div class="cartao aside">
+<h2>Últimos 12 meses</h2>
+<div class="tabela">
+<table>
+<tbody>
+{% for x in f.serie_ult12 %}
+<tr><th scope="row">{{ mes_extenso(x.mes) }}</th><td class="n">{{ dinheiro(x.valor) if x.valor else '—' }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+{% if vizinhos %}
+<section class="miolo secao">
+<div class="cartao">
+<h2>Outros municípios {{ m.estado_de }}</h2>
+<p class="legenda">Os que recebem valores parecidos pelo Fundo Especial, em 12 meses</p>
+<ul class="familia-links">
+{% for v in vizinhos %}<li><a href="{{ u('royalties/' ~ v.estado_slug ~ '/' ~ v.slug ~ '/') }}">{{ v.nome }}</a> <span class="legenda">· {{ dinheiro(v.fep.r12) }}</span></li>
+{% endfor %}</ul>
+{% if produtores %}<p class="nota">Os que mais recebem {{ m.estado_de }} são os produtores, que recebem royalties direto da ANP: {% for p in produtores %}<a href="{{ u('royalties/' ~ p.estado_slug ~ '/' ~ p.slug ~ '/') }}">{{ p.nome }}</a> ({{ dinheiro(p.total12) }}){% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</div>
+</section>
+{% endif %}
+
+{% if m.familia %}
+<section class="miolo secao">
+<div class="cartao">
+<h2>Mais sobre {{ m.nome }} ({{ m.uf }})</h2>
+<ul class="familia-links">
+{% for x in m.familia %}<li><a href="{{ x.url }}">{{ x.rotulo }} de {{ m.nome }}</a> <span class="legenda">· {{ x.portal }}: {{ x.descricao }}</span></li>
+{% endfor %}</ul>
+</div>
+</section>
+{% endif %}
+
+{% if preco %}{% set gp = preco.p.GASOLINA.k %}
+<section class="miolo secao">
+<div class="cartao">
+<h2>Preço dos combustíveis em {{ m.nome }} ({{ m.uf }})</h2>
+<p>Em {{ mes_extenso(gp.mes) }}, a gasolina comum custou em média <strong>R$ {{ fmt(gp.valor, 2) }}</strong> por litro{% if preco.p.ETANOL is defined %}, o etanol R$ {{ fmt(preco.p.ETANOL.k.valor, 2) }}{% endif %}{% if preco.p['DIESEL S10'] is defined %} e o diesel S10 R$ {{ fmt(preco.p['DIESEL S10'].k.valor, 2) }}{% endif %}. <a href="{{ u(preco_path) }}">Ver o preço da gasolina, do etanol e do diesel em {{ m.nome }}</a></p>
+<p class="nota">Média do município no levantamento de preços da ANP. O site mostra só médias, nunca o preço de um posto.</p>
+</div>
+</section>
+{% endif %}
+
+<section class="miolo secao">
+<div class="explica">
+<p class="explica-titulo">Por que uma cidade sem petróleo recebe royalties</p>
+<p>Os royalties pagos pelas petroleiras são divididos por lei. A maior parte vai para a União e para os estados e municípios produtores, os confrontantes com campos no mar e os que têm instalações de embarque e desembarque, que recebem direto da ANP. Outra parte forma o Fundo Especial do Petróleo, que o Tesouro Nacional divide entre todos os estados e municípios do país pelas mesmas regras do FPE e do FPM. É por esse fundo que {{ m.nome }} recebe. <a href="{{ u('sobre/') }}#royalties">Como calculamos</a></p>
+</div>
+<p class="nota">Veja também os royalties de <a href="{{ u('royalties/' ~ m.estado_slug ~ '/') }}">todos os municípios {{ m.estado_de }}</a> e o <a href="{{ u('royalties/ranking/') }}">ranking dos municípios produtores</a>.</p>
+</section>
+{% endblock %}

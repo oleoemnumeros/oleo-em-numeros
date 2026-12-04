@@ -57,6 +57,24 @@
 </div>
 </section>
 
+{% if m.fep and m.fep.r12 > 0 %}{% set f = m.fep %}
+<section class="miolo secao">
+<div class="cartao">
+<h2>Fundo Especial do Petróleo</h2>
+<p>Além dos royalties que recebe direto da ANP, {{ m.nome }} recebe a sua parte do Fundo Especial do Petróleo, que o Tesouro Nacional divide entre todos os municípios do país pelas regras do FPM: <strong>{{ dinheiro(f.r12, False) }}</strong> nos últimos 12 meses{% if f.ultimo_mes %}, {{ dinheiro(f.ultimo_mes, False) }} só em {{ f.mes_extenso }}{% endif %}. Esse valor não entra nos totais acima.</p>
+<div class="tabela">
+<table>
+<thead><tr><th>Ano</th><th class="n">Fundo Especial</th></tr></thead>
+<tbody>
+{% for a in f.anos %}<tr><td>{{ a.ano }}{% if a.nota %} <span class="legenda">{{ a.nota }}</span>{% endif %}</td><td class="n">{{ dinheiro(a.valor) }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+<p class="nota">Fonte: Tesouro Nacional, transferências constitucionais aos municípios (linha "Royalties / FEP"), por mês de crédito.</p>
+</div>
+</section>
+{% endif %}
+
 {% if m.pe_lista %}
 <section class="miolo secao">
 <div class="cartao">
@@ -111,7 +129,7 @@
 <section class="miolo secao">
 <div class="explica">
 <p class="explica-titulo">De onde vem esse dinheiro</p>
-<p>Royalties são a compensação que as empresas pagam pela produção de petróleo e gás. A ANP calcula e distribui todo mês: uma parte vai para a União e o resto para estados e municípios produtores, confrontantes com campos no mar ou com instalações de embarque e desembarque. A participação especial é uma cobrança extra sobre os campos de grande produção, paga por trimestre. <a href="{{ u('sobre/') }}#royalties">Como calculamos</a></p>
+<p>Royalties são a compensação que as empresas pagam pela produção de petróleo e gás. A ANP calcula e distribui todo mês: uma parte vai para a União e o resto para estados e municípios produtores, confrontantes com campos no mar ou com instalações de embarque e desembarque. A participação especial é uma cobrança extra sobre os campos de grande produção, paga por trimestre. Uma terceira parte, o Fundo Especial do Petróleo, é dividida pelo Tesouro entre todos os municípios do país. <a href="{{ u('sobre/') }}#royalties">Como calculamos</a></p>
 </div>
 <p class="nota">Veja também os royalties de <a href="{{ u('royalties/' ~ m.estado_slug ~ '/') }}">todos os municípios {{ m.estado_de }}</a>{% if prod_estado %} e a <a href="{{ u('estados/' ~ prod_estado ~ '/') }}">produção de petróleo e gás {{ m.estado_de }}</a>{% endif %}.</p>
 </section>

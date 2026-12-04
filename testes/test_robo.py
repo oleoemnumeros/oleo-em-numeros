@@ -1365,3 +1365,42 @@ def test_royalties_seguem_com_os_arquivos_guardados_quando_o_gov_br_falha(monkey
     monkeypatch.setattr(royalties, "_get", recusa)
     assert royalties.baixar(tmp_path) == {}                                 # não quebra: nada novo para baixar
     assert (tmp_path / "mun_2025.csv").read_text("utf-8") == "guardado"     # o que estava guardado fica
+
+
+def test_fundo_especial_do_petroleo(base, tmp_path, monkeypatch):
+    """Arquivos do Tesouro (via Economia em Números): mês sem a linha do FEP corta a série; cidade não produtora ganha
+    página própria; produtora ganha o quadro do fundo; estado sem produtor ganha página."""
+    import gzip
+    import json
+    from robo import fep as FEP
+    from robo import royalties as RY
+    from robo.executar import _leve
+    from gerador.gerar import gerar
+    monkeypatch.setattr(FEP, "_populacao", lambda: {"5103403": 650000})
+    pasta = tmp_path / "fep"
+    pasta.mkdir()
+    ufs = {u: "ok" for u in ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split())}
+    meses = [f"2024-{m:02d}" for m in range(9, 13)] + [f"2025-{m:02d}" for m in range(1, 13)] + ["2026-01"]
+    for i, mes in enumerate(meses):
+        tem = mes != "2024-10"   # o Tesouro publicou esse mês sem a linha do FEP
+        mun = {c: {"FPM/FPM": [0, 0, 0, 100000.0], **({"Royalties/FEP": [0, 0, 0, v + i]} if tem else {})}
+               for c, v in (("5103403", 2000.0), ("3302700", 500.0), ("2925204", 300.0))}   # Cuiabá, Maricá, Pojuca
+        (pasta / f"{mes}.json.gz").write_bytes(gzip.compress(json.dumps({"mes": mes, "ufs": ufs, "mun": mun}).encode()))
+    d = FEP.montar(pasta)
+    assert d["meses"][0] == "2024-11" and d["faltam"] == ["2024-10"] and len(d["meses"]) == 15
+    assert d["mun"]["5103403"]["nome"] == "Cuiabá" and d["mun"]["5103403"]["fep"][-1] == 2016.0
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "royalties.json").write_text(json.dumps(RY.montar(_pasta_royalties(tmp_path)), ensure_ascii=False), "utf-8")
+    (proc / "fep.json").write_text(json.dumps(d, ensure_ascii=False), "utf-8")
+    (proc / "agregados.json").write_text(json.dumps(_leve(agregar(base)), ensure_ascii=False, default=str), "utf-8")
+    paginas = gerar(proc, tmp_path / "site", teste=True)
+    assert "royalties/mato-grosso/cuiaba/" in paginas and "royalties/mato-grosso/" in paginas
+    html = (tmp_path / "site" / "royalties" / "mato-grosso" / "cuiaba" / "index.html").read_text("utf-8")
+    assert "Fundo Especial do Petróleo" in html and "2,0% do que a cidade recebe de FPM" in html
+    assert "(a partir de novembro)" in html
+    mar = (tmp_path / "site" / "royalties" / "rio-de-janeiro" / "marica" / "index.html").read_text("utf-8")
+    assert "Além dos royalties que recebe direto da ANP, Maricá" in mar
+    indice = json.loads((tmp_path / "site" / "royalties" / "indice.json").read_text("utf-8"))
+    assert ["Cuiabá", "MT", "/royalties/mato-grosso/cuiaba/"] in indice
+    assert "royalties/mato-grosso/" in (tmp_path / "site" / "royalties" / "index.html").read_text("utf-8")
