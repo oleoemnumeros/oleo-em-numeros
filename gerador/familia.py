@@ -65,6 +65,7 @@ PORTAIS = {
     "comex": ("Comex em Números", "https://comexemnumeros.com.br", "#1F85D0"),
     "voo": ("Voo em Números", "https://vooemnumeros.com.br", "#4FB8EE"),
     "economia": ("Economia em Números", "https://economiaemnumeros.com.br", "#D9A514"),
+    "investimento": ("Investimento em Números", "https://investimentoemnumeros.com.br", "#3FB37F"),
 }
 CX_PETROLEO = ("comex", "/produto/2709/", "O petróleo na balança comercial", "Quanto o Brasil exporta de petróleo bruto e para onde vai")
 CX_DERIVADOS = ("comex", "/produto/2710/", "Derivados no comércio exterior", "Diesel, gasolina e outros: o que o Brasil vende e compra")
@@ -74,6 +75,7 @@ EC_CAMBIO = ("economia", "/cambio/", "Dólar", "O petróleo é negociado em dól
 EC_MUN = ("economia", "/municipios/", "PIB e contas da sua cidade", "População, PIB e de onde vem o dinheiro da prefeitura")
 EC_FISCAL = ("economia", "/contas-publicas/", "Contas públicas", "Resultado fiscal e dívida do governo")
 EC_JUROS = ("economia", "/juros/", "Selic, Copom e Boletim Focus", "Calendário, atas e o que o mercado espera")
+IN_ACOES = ("investimento", "/", "Ações na bolsa", "Cotação, P/L e dividendos de PETR4, PRIO3, BRAV3, RECV3 e de toda a B3")
 VOO_HOME = ("voo", "/", "Os voos no Brasil", "Pontualidade e cancelamentos por companhia e aeroporto")
 # seções do próprio site: chave -> (caminho, título, descrição, flag que precisa estar ligada)
 NO_SITE = {
@@ -90,8 +92,8 @@ NO_SITE = {
     "bacias": ("bacias/", "Bacias", "De Santos ao Recôncavo, bacia a bacia", ""),
 }
 POR_SECAO = {
-    "inicio": [CX_PETROLEO, EC_CAMBIO, "precos", "refino"],   # royalties e listadas já são cartões da própria página inicial
-    "operadoras": [CX_PETROLEO, "campos", "mapa", EC_CAMBIO],
+    "inicio": [CX_PETROLEO, EC_CAMBIO, IN_ACOES, "precos"],   # royalties e listadas já são cartões da própria página inicial
+    "operadoras": [CX_PETROLEO, "campos", IN_ACOES, EC_CAMBIO],
     "campos": [CX_PETROLEO, "operadoras", "mapa", EC_CAMBIO],
     "bacias": [CX_PETROLEO, "campos", "mapa", EC_CAMBIO],
     "estados": [CX_PETROLEO, "royalties", "campos", EC_MUN],
@@ -102,7 +104,7 @@ POR_SECAO = {
     "precos": [EC_INFLACAO, CX_DERIVADOS, "refino", "royalties"],
     "gas": [CX_GAS, "refino", "royalties", EC_CAMBIO],
     "royalties": [EC_MUN, EC_FISCAL, CX_PETROLEO, "campos"],
-    "resultados": [EC_JUROS, CX_PETROLEO, "operadoras", EC_CAMBIO],
+    "resultados": [IN_ACOES, EC_JUROS, CX_PETROLEO, "operadoras"],
 }
 
 
