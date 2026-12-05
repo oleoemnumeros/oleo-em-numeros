@@ -27,6 +27,21 @@ def _leve(ag: dict) -> dict:
     return copia
 
 
+def aparar_incompletos(base):
+    """Tira do fim da série os meses em que a ANP só publicou terra ou só mar (o outro ambiente costuma sair dias depois).
+
+    O site fica no último mês com os dois ambientes e avança quando o outro chegar. Lacunas no meio da série
+    continuam como estão: só o que vem depois do último mês completo é adiado.
+    """
+    amb = base.groupby("periodo")["ambiente"].agg(lambda x: {"terra", "mar"} <= set(x))
+    completos = amb[amb].index
+    if completos.empty:
+        return base, []
+    ultimo = completos.max()
+    adiados = sorted(p for p in base["periodo"].unique() if p > ultimo)
+    return (base[base["periodo"] <= ultimo], adiados) if adiados else (base, [])
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--sem-baixar", action="store_true")
@@ -60,8 +75,13 @@ def main(argv=None) -> int:
         print("\nNenhum dado lido. Veja os erros acima.")
         return 1
 
+    base, adiados = aparar_incompletos(base)
     ag = agregar(base)
     ok, criticos, avisos = conferir(base, ag)
+    if adiados:
+        from .util import mes_extenso
+        avisos.insert(0, "Mês ainda incompleto na ANP (falta terra ou mar), adiado até os dois chegarem: "
+                         + ", ".join(mes_extenso(m) for m in adiados) + ".")
     if erros:
         ok = False
         criticos.insert(0, f"{len(erros)} arquivo(s) da ANP não puderam ser lidos: "

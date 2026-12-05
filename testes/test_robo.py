@@ -1485,3 +1485,16 @@ def test_fundo_especial_do_petroleo(base, tmp_path, monkeypatch):
     indice = json.loads((tmp_path / "site" / "royalties" / "indice.json").read_text("utf-8"))
     assert ["Cuiabá", "MT", "/royalties/mato-grosso/cuiaba/"] in indice
     assert "royalties/mato-grosso/" in (tmp_path / "site" / "royalties" / "index.html").read_text("utf-8")
+
+
+def test_mes_so_com_terra_ou_so_com_mar_fica_para_depois():
+    import pandas as pd
+    from robo.executar import aparar_incompletos
+    b = pd.DataFrame({"periodo": ["2026-08", "2026-08", "2026-09", "2026-09", "2026-10"],
+                      "ambiente": ["terra", "mar", "terra", "mar", "mar"], "poco": list("abcde")})
+    out, adiados = aparar_incompletos(b)
+    assert adiados == ["2026-10"] and out["periodo"].max() == "2026-09" and len(out) == 4
+    b2 = pd.DataFrame({"periodo": ["2026-09", "2026-09"], "ambiente": ["terra", "mar"], "poco": ["a", "b"]})
+    assert aparar_incompletos(b2)[1] == [] and len(aparar_incompletos(b2)[0]) == 2
+    b3 = pd.DataFrame({"periodo": ["2026-10"], "ambiente": ["mar"], "poco": ["a"]})
+    assert aparar_incompletos(b3)[1] == [] and len(aparar_incompletos(b3)[0]) == 1      # sem mês completo, nada a aparar (o conferidor reprova)
