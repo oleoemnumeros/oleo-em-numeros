@@ -70,6 +70,8 @@ def preparar(dados: Path) -> dict | None:
             "serie_gasolina": sem_zeros_iniciais(deriv.get("GASOLINA A", [0] * n)),
             "_orig": r["proc"],
         })
+    for x in refs:   # refinaria parada há mais de 12 meses não entra no ranking, mas pode ter página
+        x.update(posicao=None, pct_pais=None, derivados=[], pct_diesel=None, pct_gasolina=None, deriv12=0)
     ativas = sorted([x for x in refs if x["ativa"]], key=lambda x: -x["proc12"])
     total12 = sum(x["proc12"] for x in ativas)
     for i, x in enumerate(ativas, 1):

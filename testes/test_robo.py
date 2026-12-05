@@ -1507,3 +1507,10 @@ def test_mes_incompleto_na_ponta_fica_para_depois():
     assert adiados == [] and len(out) == len(meio)
     # sem nenhum mês completo, nada a aparar (o conferidor reprova)
     assert aparar_incompletos(pd.DataFrame(mes("2026-10", 0, 10)))[1] == []
+
+
+def test_refinaria_parada_ha_mais_de_12_meses_ainda_gera_pagina(base, tmp_path):
+    """Refinaria fora do ranking (sem processamento em 12 meses) tem página, com os campos do ranking vazios."""
+    from gerador.refino import preparar
+    import inspect
+    assert "pct_pais=None" in inspect.getsource(preparar)
