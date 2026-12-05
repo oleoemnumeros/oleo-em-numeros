@@ -301,3 +301,7 @@ a.card.resumo-home h3 { font-size: 24px; }
 .citar h2 { font-family: var(--titulo); font-size: 20px; margin: 0 0 8px; }
 .citar-d { color: var(--cinza); font-size: 14px; margin: 0 0 8px; }
 .citar-txt { font-size: 14px; background: var(--cor-claro); color: var(--cor-texto); padding: 10px 12px; border-radius: 6px; margin: 0 0 10px; user-select: all; overflow-wrap: anywhere; }
+
+/* dois rankings lado a lado (poços de óleo e de gás); empilha no celular */
+.duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 12px; align-items: start; }
+.duas-colunas h3 { margin: 0 0 8px; font-size: 1.05rem; }

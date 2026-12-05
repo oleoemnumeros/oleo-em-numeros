@@ -30,6 +30,41 @@ def _r(v, casas):
     return int(v) if v == int(v) else v
 
 
+TOP = 5
+
+
+def painel(t: pd.DataFrame, ultimo: str, ng, paginas: dict) -> dict:
+    """Painel do topo da aba Poços: poços produzindo, média e mediana por poço e os maiores poços de óleo e de gás,
+    no mar e em terra, no último mês. Produzindo = petróleo ou gás no mês (mesma regra dos poços ativos do site)."""
+    m = t[t["periodo"] == ultimo].copy()
+    m["boe"] = m["p"] + m["g"] * 6.289811
+    m = m[(m["p"] > 0) | (m["g"] > 0)]
+    out = {"mes": ultimo, "ambientes": {}, "estados": []}
+    for amb, rot in (("mar", "mar"), ("terra", "terra")):
+        x = m[m["ambiente"] == amb]
+        if x.empty:
+            continue
+        pag = lambda c: paginas.get(c)   # noqa: E731
+
+        def linhas(col):
+            top = x[x[col] > 0].sort_values([col, "poco"], ascending=[False, True]).head(TOP)
+            return [{"poco": str(r["poco"]).strip(), "campo": (pag(r["cslug"]) or {}).get("nome") or nome_campo(r["campo"]),
+                     "slug": r["cslug"], "pagina": bool(pag(r["cslug"])), "grupo": ng(r["operador"]),
+                     "oleo": float(r["p"]), "gas": float(r["g"])} for _, r in top.iterrows()]
+        out["ambientes"][rot] = {
+            "n": int(len(x)), "boe_total": float(x["boe"].sum()), "boe_medio": float(x["boe"].mean()), "boe_mediano": float(x["boe"].median()),
+            "oleo_medio": float(x["p"].mean()), "gas_medio": float(x["g"].mean()),
+            "ranking_oleo": linhas("p"), "ranking_gas": linhas("g")}
+    for uf, x in m.groupby("estado"):
+        if not isinstance(uf, str) or not uf.strip():
+            continue
+        out["estados"].append({"uf": uf.strip(), "n": int(len(x)), "terra": int((x["ambiente"] == "terra").sum()),
+                               "mar": int((x["ambiente"] == "mar").sum()), "boe_medio": float(x["boe"].mean()),
+                               "boe_mediano": float(x["boe"].median())})
+    out["estados"].sort(key=lambda e: -e["n"])
+    return out
+
+
 def gerar_pocos(base_csv: Path, saida: Path, ag: dict) -> dict:
     b = pd.read_csv(base_csv, dtype={"periodo": str, "campo": str, "poco": str, "operador": str, "ambiente": str,
                                      "estado": str})
@@ -80,13 +115,14 @@ def gerar_pocos(base_csv: Path, saida: Path, ag: dict) -> dict:
         (pasta / f"{cslug}.json").write_text(
             json.dumps({"inicio": meses[0], "pocos": lista}, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
+    pn = painel(t, ultimo, ng, paginas)
     indice.sort(key=lambda x: (-x[2], -x[3], x[0]))
     (pasta / "indice.json").write_text(
         json.dumps({"meses": [meses[0], ultimo], "campos": campos, "pocos": indice}, ensure_ascii=False,
                    separators=(",", ":")), "utf-8")
     arquivos = list(pasta.iterdir())
     maior = max(arquivos, key=lambda f: f.stat().st_size)
-    return {"pocos": len(indice), "ativos": sum(x[2] for x in indice), "campos": len(campos),
+    return {"painel": pn, "pocos": len(indice), "ativos": sum(x[2] for x in indice), "campos": len(campos),
             "mb": round(sum(f.stat().st_size for f in arquivos) / 1e6, 1),
             "maior": f"{maior.name} {maior.stat().st_size / 1e6:.1f} MB",
             "indice_mb": round((pasta / "indice.json").stat().st_size / 1e6, 2)}

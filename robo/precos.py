@@ -201,8 +201,13 @@ def main() -> None:
     ap.add_argument("--sem-baixar", action="store_true")
     ap.add_argument("--listar", action="store_true")
     ap.add_argument("--postos", action="store_true", help="diagnóstico: arquivos de preço por posto das últimas semanas")
+    ap.add_argument("--situacao-pocos", action="store_true", help="diagnóstico: arquivo de situação dos poços da ANP")
     ap.add_argument("--baixar", nargs="*")
     a = ap.parse_args()
+    if a.situacao_pocos:
+        from . import situacao
+        situacao.descobrir()
+        return
     if a.postos:
         from . import postos
         postos.descobrir()

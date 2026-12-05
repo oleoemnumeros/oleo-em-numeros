@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import kpi %}
 {% block conteudo %}
 <section class="miolo cabeca">
 <nav class="trilha" aria-label="Você está em"><a href="{{ u('campos/') }}">Campos</a><span aria-hidden="true"> / </span><span aria-current="page">Poços</span></nav>
@@ -20,7 +21,63 @@
 </div></div>
 </section>
 
+{% macro ranking(titulo, linhas, qual) -%}
+<div class="cartao">
+<div class="linha-titulo"><h3>{{ titulo }}</h3></div>
+<div class="tabela">
+<table>
+<thead><tr><th class="n">#</th><th>Poço</th><th>Campo</th><th>Empresa</th><th class="n">{{ 'Petróleo (bbl/d)' if qual == 'oleo' else 'Gás (mil m³/d)' }}</th></tr></thead>
+<tbody>
+{% for r in linhas %}<tr><td class="n">{{ loop.index }}</td><td><a href="{{ u('pocos/') }}?p={{ r.poco|urlencode }}">{{ r.poco }}</a></td>
+<td>{% if r.pagina %}<a href="{{ u('campos/' ~ r.slug ~ '/') }}">{{ r.campo }}</a>{% else %}<a href="{{ u('pocos/') }}?campo={{ r.slug }}">{{ r.campo }}</a>{% endif %}</td>
+<td>{{ r.grupo or '—' }}</td><td class="n"><strong>{{ fmt_inteligente(r.oleo if qual == 'oleo' else r.gas) }}</strong></td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</div>
+{%- endmacro %}
+
 <section id="poco" hidden></section>
+
+{% if painel and painel.ambientes %}
+{% set mar = painel.ambientes.get('mar') %}{% set terra = painel.ambientes.get('terra') %}
+<section class="miolo secao" id="painel-pocos">
+<h2>Poços em produção em {{ mes_extenso(painel.mes) }}</h2>
+<p class="sub">Poços com petróleo ou gás no mês, no mar (offshore) e em terra (onshore). Em terra, a maioria dos poços é pequena; no mar, poucos poços do pré-sal respondem por boa parte da produção. Por isso mostramos média e mediana.</p>
+<div class="kpis kpis-6">
+{% if mar %}{{ kpi('Poços no mar', fmt(mar.n), 'produzindo', principal=True) }}
+{{ kpi('Média por poço no mar', fmt(mar.boe_medio), 'boe/d') }}
+{{ kpi('Mediana no mar', fmt(mar.boe_mediano), 'boe/d') }}{% endif %}
+{% if terra %}{{ kpi('Poços em terra', fmt(terra.n), 'produzindo', principal=True) }}
+{{ kpi('Média por poço em terra', fmt_inteligente(terra.boe_medio), 'boe/d') }}
+{{ kpi('Mediana em terra', fmt_inteligente(terra.boe_mediano), 'boe/d') }}{% endif %}
+</div>
+{% if mar %}
+<h2 id="ranking-mar">Maiores poços no mar</h2>
+<div class="duas-colunas">
+{{ ranking('Petróleo', mar.ranking_oleo, 'oleo') }}
+{{ ranking('Gás natural', mar.ranking_gas, 'gas') }}
+</div>
+{% endif %}
+{% if terra %}
+<h2 id="ranking-terra">Maiores poços em terra</h2>
+<div class="duas-colunas">
+{{ ranking('Petróleo', terra.ranking_oleo, 'oleo') }}
+{{ ranking('Gás natural', terra.ranking_gas, 'gas') }}
+</div>
+{% endif %}
+<h2 id="pocos-por-estado">Poços em produção por estado</h2>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Estado</th><th class="n">Poços produzindo</th><th class="n">Em terra</th><th class="n">No mar</th><th class="n">Média (boe/d)</th><th class="n">Mediana (boe/d)</th></tr></thead>
+<tbody>
+{% for e in painel.estados %}<tr><th scope="row">{{ e.uf }}</th><td class="n"><strong>{{ fmt(e.n) }}</strong></td><td class="n">{{ fmt(e.terra) }}</td><td class="n">{{ fmt(e.mar) }}</td><td class="n">{{ fmt_inteligente(e.boe_medio) }}</td><td class="n">{{ fmt_inteligente(e.boe_mediano) }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">Fonte: ANP, produção por poço de {{ mes_extenso(painel.mes) }} (último mês completo, com terra e mar). Poço produzindo é o que teve petróleo ou gás no mês; petróleo inclui condensado; boe/d é petróleo mais gás convertido (1 mil m³ de gás ≈ 6,29 boe). O estado é o do cadastro do poço: poços no mar ficam no estado de frente para o campo. A produção de poço é a que a ANP publica, sem descontar a participação de sócios.</p>
+</section>
+{% endif %}
 
 <noscript><section class="miolo secao"><p>Esta página precisa de JavaScript para buscar os poços.</p></section></noscript>
 

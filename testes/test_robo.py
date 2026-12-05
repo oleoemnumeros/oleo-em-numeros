@@ -353,6 +353,40 @@ def test_dados_da_busca_de_pocos(base, tmp_path):
     assert idx["campos"][cslug]["pg"] == 1
 
 
+def test_painel_de_pocos_conta_produzindo_media_e_rankings_por_ambiente(base, tmp_path):
+    import json
+    from gerador.pocos import gerar_pocos
+    csv = tmp_path / "base.csv.gz"
+    base.to_csv(csv, index=False, compression="gzip")
+    r = gerar_pocos(csv, tmp_path / "site", agregar(base))
+    pn = r["painel"]
+    ultimo = base["periodo"].max()
+    ult = base[base["periodo"] == ultimo].copy()
+    ult = ult[(ult["petroleo_bbl_d"].fillna(0) > 0) | (ult["gas_mil_m3_d"].fillna(0) > 0)]
+    assert pn["mes"] == ultimo
+    assert sum(a["n"] for a in pn["ambientes"].values()) == r["ativos"]
+    for amb, a in pn["ambientes"].items():
+        x = ult[ult["ambiente"] == amb]
+        assert a["n"] == x["poco"].nunique()
+        assert len(a["ranking_oleo"]) <= 5 and len(a["ranking_gas"]) <= 5
+        oleo = [l["oleo"] for l in a["ranking_oleo"]]
+        assert oleo == sorted(oleo, reverse=True) and oleo[0] == pytest.approx(x.groupby("poco")["petroleo_bbl_d"].sum().max(), abs=0.05)
+        gas = [l["gas"] for l in a["ranking_gas"]]
+        assert gas == sorted(gas, reverse=True)
+        assert a["boe_mediano"] <= a["boe_total"] and a["boe_medio"] > 0
+    assert sum(e["n"] for e in pn["estados"]) == r["ativos"]
+    # a página mostra o painel
+    from robo.executar import _leve
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "agregados.json").write_text(json.dumps(_leve(agregar(base)), ensure_ascii=False, default=str), "utf-8")
+    base.to_csv(proc / "base_pocos.csv.gz", index=False, compression="gzip")
+    gerar(proc, tmp_path / "s", limpos=True)
+    h = (tmp_path / "s" / "pocos" / "index.html").read_text("utf-8")
+    assert "Poços em produção em" in h and "Maiores poços no mar" in h and "Maiores poços em terra" in h
+    assert "Poços em produção por estado" in h and "Mediana" in h and "?p=" in h
+
+
 # ---------------- resultados trimestrais (CVM) ----------------
 
 def _cvm_fake(tmp_path):
