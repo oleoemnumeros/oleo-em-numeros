@@ -31,7 +31,7 @@ PRODUTO = "GASOLINA"
 JANELA_DIAS = 21         # só entra posto com coleta nos últimos dias do arquivo; preço velho não é "o mais barato de hoje"
 MIN_POSTOS = 3           # município com menos postos na janela não mostra ranking
 TOP = 3
-FAIXA = (0.6, 1.6)       # preço fora de 60%–160% da mediana do município é erro de digitação
+FAIXA = (0.8, 1.25)      # preço fora de 80%–125% da mediana do município é tratado como erro de digitação
 SIGLAS = {"LTDA", "ME", "EPP", "EIRELI", "SA", "S/A", "MEI", "CIA", "GNV", "BR", "II", "III", "IV", "SP", "RJ", "MG", "BA", "RS", "PR", "SC"}
 MINUSCULAS = {"DE", "DA", "DO", "DAS", "DOS", "E", "EM", "A", "O"}
 
