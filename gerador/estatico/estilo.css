@@ -163,6 +163,7 @@ h2.bloco { margin: 48px 0 0; font-size: 26px; }
 .filtro.busca input { font-size: 16px; }
 .botao { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD1D6; background: var(--cartao); color: var(--tinta); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .botao:hover { border-color: var(--cor); color: var(--cor-escuro); }
+a.botao { display: inline-flex; align-items: center; text-decoration: none; margin-right: 12px; }
 #poco .kpis { margin-top: 24px; }
 
 /* notícias */

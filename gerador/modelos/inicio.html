@@ -78,6 +78,17 @@
 </section>
 {% endif %}
 
+{% if tem_precos %}
+<section class="miolo secao">
+<div class="cartao">
+<div class="linha-titulo"><h2>Preço da gasolina na sua cidade</h2><a href="{{ u('precos/') }}#busca-mun">Procurar minha cidade</a></div>
+<p>Veja o preço médio da gasolina, do etanol, do diesel e do gás de cozinha no seu município, a semana e o mês, com o menor preço coletado. Dados do levantamento da ANP.</p>
+<p><a class="botao" href="{{ u('precos/') }}#busca-mun">Escolher meu município</a> <a href="{{ u('precos/') }}#gas-de-cozinha">Preço do botijão de gás</a></p>
+</div>
+</section>
+{% endif %}
+
+{% if destaques %}
 <section class="miolo">
 <h2 class="bloco">Destaques do mês</h2>
 <p class="sub">Gerados automaticamente a partir dos dados novos da ANP.</p>
@@ -91,6 +102,7 @@
 {% endfor %}
 </div>
 </section>
+{% endif %}
 
 <section class="miolo">
 <h2 class="bloco">Explore</h2>

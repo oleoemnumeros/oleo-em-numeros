@@ -16,6 +16,8 @@ from .familia_card import gera_card, seta
 
 SEMANAS_NO_SITE = 26          # páginas semanais publicadas (meio ano); as mais antigas saem do site
 PRINCIPAIS = ["Gasolina comum", "Etanol", "Diesel S10"]
+GLP = "Gás de cozinha (13 kg)"
+NA_CIDADE = PRINCIPAIS + [GLP]   # produtos que a página da cidade mostra na semana
 ORDEM = ["Gasolina comum", "Gasolina aditivada", "Etanol", "Diesel S10", "Diesel S500", "GNV", "Gás de cozinha (13 kg)"]
 UNIDADE = {"GNV": "m³", "Gás de cozinha (13 kg)": "botijão"}
 LIMITE_X, PESO_LINK_X = 280, 23
@@ -154,11 +156,31 @@ def por_municipio(S: dict, n: int = 8) -> dict:
         ant = (w0 or {}).get("municipios", {}).get(chave, {})
         hist = [{"fim": x["fim"], "precos": x["municipios"].get(chave, {})} for x in semanas[-n:]]
         out[(uf, sl)] = {"inicio": w["inicio"], "fim": w["fim"], "periodo": f"{dia_curto(w['inicio'])} a {dia(w['fim'])}",
-                         "precos": {p: precos.get(p) for p in PRINCIPAIS},
+                         "precos": {p: precos.get(p) for p in NA_CIDADE},
                          "dif": {p: (precos[p] - ant[p]) if precos.get(p) is not None and ant.get(p) is not None else None
-                                 for p in PRINCIPAIS},
+                                 for p in NA_CIDADE},
                          "hist": [h for h in reversed(hist) if h["precos"].get("Gasolina comum")]}
     return out
+
+
+def glp_brasil(S: dict, estados: list) -> dict | None:
+    """Preço do botijão de 13 kg na semana mais recente: Brasil e cada estado (só os que a ANP pesquisou)."""
+    w = S["semanas"][-1]
+    b = (w.get("brasil") or {}).get(GLP)
+    if not b or b.get("preco") is None:
+        return None
+    w0 = S["semanas"][-2] if len(S["semanas"]) > 1 else {}
+    p0 = ((w0.get("brasil") or {}).get(GLP) or {}).get("preco")
+    linhas = []
+    for e in estados:
+        v = (w.get("estados") or {}).get(e["uf"], {}).get(GLP)
+        if v:
+            a = ((w0.get("estados") or {}).get(e["uf"], {}) or {}).get(GLP)
+            linhas.append({"nome": e["nome"], "slug": e["slug"], "uf": e["uf"], "preco": v, "dif": None if a is None else v - a})
+    linhas.sort(key=lambda x: x["preco"])
+    return {"fim": w["fim"], "periodo": f"{dia_curto(w['inicio'])} a {dia(w['fim'])}", "preco": b["preco"],
+            "min": b.get("min"), "max": b.get("max"), "postos": b.get("postos"),
+            "dif": None if p0 is None else b["preco"] - p0, "estados": linhas}
 
 
 def ranking_municipios(S: dict, i: int, n: int = 10) -> dict | None:

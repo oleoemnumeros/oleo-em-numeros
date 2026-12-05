@@ -965,6 +965,23 @@ def test_precos_paginas_so_com_dados_sem_posto_e_com_busca(base, tmp_path):
     mun = (tmp_path / "s3" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
     assert "Nesta semana" in mun and "Preço da gasolina em São Paulo (SP) hoje: R$ 6,14 (média da semana)" in mun
     assert "alta de 4 centavos na semana" in mun and "14/11/2026" in mun
+    assert "Gás de cozinha" not in mun and "Menor preço da gasolina" in mun      # sem botijão na planilha, sem o quadro
+
+    # gás de cozinha: botijão na cidade, no Brasil e por estado; atalho na home
+    for w, v in zip(sem["semanas"], (101.0, 104.5)):
+        w["brasil"]["Gás de cozinha (13 kg)"] = {"preco": v - 2, "min": 80.0, "max": 150.0, "postos": 900}
+        w["municipios"]["SP/sao-paulo"]["Gás de cozinha (13 kg)"] = v
+        w["estados"] = {"SP": {"Gasolina comum": 6.1, "Gás de cozinha (13 kg)": v - 1}}
+    (proc / "precos_semanais.json").write_text(json.dumps(sem), "utf-8")
+    gerar(proc, tmp_path / "s4", limpos=True)
+    mun = (tmp_path / "s4" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
+    assert "R$ 104,50" in mun and "por botijão de 13 kg" in mun and "Gás 13 kg" in mun
+    assert "botijão de gás de cozinha (13 kg) saiu a R$ 104,50" in mun
+    brasil = (tmp_path / "s4" / "precos" / "index.html").read_text("utf-8")
+    assert "Gás de cozinha: preço do botijão de 13 kg" in brasil and "R$ 102,50" in brasil and 'id="gas-de-cozinha"' in brasil
+    assert "R$ 103,50" in brasil          # SP na tabela por estado
+    home = (tmp_path / "s4" / "index.html").read_text("utf-8")
+    assert "Preço da gasolina na sua cidade" in home and 'precos/#busca-mun' in home
 
 
 def test_royalties_do_municipio_mostram_o_preco_e_ligam_a_pagina_de_precos(base, tmp_path, monkeypatch):

@@ -31,7 +31,7 @@ from .precos import UFS
 from .precos import preparar as preparar_precos
 from .semanal import SEMANAS_NO_SITE, dia, dia_curto
 from .semanal import card as card_semana
-from .semanal import carregar as carregar_semanal
+from .semanal import carregar as carregar_semanal, glp_brasil
 from .semanal import montar as montar_semana
 from .semanal import centavos, por_municipio, ranking_municipios
 from .refino import preparar as preparar_refino
@@ -347,6 +347,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     PR = preparar_precos(dados)
     S = carregar_semanal(dados)                       # preços da semana (levantamento semanal da ANP)
     SEM = por_municipio(S) if S else {}
+    GLP_BR = glp_brasil(S, PR["estados"]) if (S and PR) else None
     NOMES_MUN = {(m["uf"], slug(m["nome"])): m for m in (PR or {}).get("municipios", [])}
     env.globals.update(tem_precos=bool(PR), tem_municipios=bool(R or PR))
     env.globals.update(ufs_royalties={e["uf"] for e in R["estados"]} if R else set())
@@ -397,7 +398,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     escrever("", "inicio.html", secao="inicio", titulo=f"{site['nome']}: produção de petróleo e gás no Brasil",
              descricao="Produção de petróleo e gás do Brasil por operadora, campo e poço, royalties por município e "
                        "resultados das listadas. Dados oficiais da ANP e da CVM.",
-             destaques=destaques(ag, raiz_u), noticias=noticias[:8], resumo=resumo_home)
+             destaques=destaques(ag, raiz_u), noticias=noticias[:8], resumo=resumo_home, tem_precos=bool(PR))
 
     escrever("operadoras/", "listas.html", secao="operadoras", tipo="operadoras", itens=ag["operadores"],
              titulo="Operadoras de petróleo e gás no Brasil", h1="Operadoras",
@@ -556,7 +557,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     # ---------- preços dos combustíveis ----------
     if PR:
         gb = PR["brasil"]["GASOLINA"]["k"]
-        escrever("precos/", "precos.html", secao="precos", P=PR,
+        escrever("precos/", "precos.html", secao="precos", P=PR, glp=GLP_BR,
                  titulo="Preço dos combustíveis no Brasil: gasolina, etanol e diesel por estado e município",
                  descricao=f"Preço médio da gasolina, do etanol e do diesel nos postos, por estado e por município, mês a mês. "
                            f"Gasolina comum a R$ {fmt(gb['valor'], 2)} por litro em {mes_extenso(gb['mes'])}. Dados do levantamento da ANP.")
@@ -594,6 +595,8 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                     frase = f"Na semana de {sem['periodo']}, a gasolina comum custou em média R$ {fmt(g_s, 2)} em {m['nome']}"
                     if d_s is not None and round(abs(d_s) * 100):
                         frase += f", {'alta' if d_s > 0 else 'queda'} de {centavos(d_s)} na semana"
+                    if sem["precos"].get("Gás de cozinha (13 kg)"):
+                        frase += f". O botijão de gás de cozinha (13 kg) saiu a R$ {fmt(sem['precos']['Gás de cozinha (13 kg)'], 2)} em média"
                     partes.insert(0, frase + ".")
                     titulo_m = f"Preço da gasolina em {m['nome']} ({m['uf']}) hoje: R$ {fmt(g_s, 2)} (média da semana)"
                 escrever(f"precos/{e['slug']}/{m['slug']}/", "precos_municipio.html", secao="precos", P=PR, m=m, resumo=" ".join(partes),

@@ -64,6 +64,33 @@
 </div>
 </section>
 
+{% if glp %}
+<section class="miolo secao" id="gas-de-cozinha">
+<div class="cartao">
+<h2>Gás de cozinha: preço do botijão de 13 kg</h2>
+<p class="legenda">Preço médio de revenda na semana de {{ glp.periodo }} · levantamento semanal da ANP</p>
+<div class="kpis">
+{{ kpi('Brasil', 'R$ ' ~ fmt(glp.preco, 2), 'por botijão de 13 kg',
+   ('estável na semana' if glp.dif is not none and (glp.dif|abs) < 0.005 else ((('+' if glp.dif > 0 else '−') ~ 'R$ ' ~ fmt(glp.dif|abs, 2) ~ ' na semana') if glp.dif is not none else None)),
+   var_classe(glp.dif, True), principal=True) }}
+{% if glp.min and glp.max %}{{ kpi('Faixa de preços', 'R$ ' ~ fmt(glp.min, 2) ~ ' a R$ ' ~ fmt(glp.max, 2), 'menor e maior preço coletados') }}{% endif %}
+{% if glp.estados %}{{ kpi('Mais barato', glp.estados[0].nome, 'R$ ' ~ fmt(glp.estados[0].preco, 2) ~ ' o botijão') }}{{ kpi('Mais caro', glp.estados[-1].nome, 'R$ ' ~ fmt(glp.estados[-1].preco, 2) ~ ' o botijão') }}{% endif %}
+</div>
+{% if glp.estados %}
+<div class="tabela">
+<table>
+<thead><tr><th>Estado</th><th class="n">Botijão de 13 kg</th><th class="n">Na semana</th></tr></thead>
+<tbody>
+{% for x in glp.estados %}<tr><th scope="row"><a href="{{ u('precos/' ~ x.slug ~ '/') }}">{{ x.nome }}</a></th><td class="n"><strong>R$ {{ fmt(x.preco, 2) }}</strong></td><td class="n">{{ '—' if x.dif is none else ('estável' if (x.dif|abs) < 0.005 else (('+' if x.dif > 0 else '−') ~ 'R$ ' ~ fmt(x.dif|abs, 2))) }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+<p class="nota">Média simples dos preços coletados pela ANP nos postos e revendas de gás de cozinha pesquisados na semana. O preço do botijão varia muito entre bairros e entre revendas; o valor da sua cidade, quando a ANP a pesquisa, está na página do município.</p>
+</div>
+</section>
+{% endif %}
+
 <section class="miolo secao grade-2">
 <div class="cartao">
 <h2>Gasolina mais barata</h2>
