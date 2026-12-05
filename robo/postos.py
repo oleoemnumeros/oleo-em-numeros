@@ -154,6 +154,16 @@ def _espiar(url: str) -> None:
         txt = b[:6000].decode("utf-8-sig", errors="replace")
         for linha in txt.splitlines()[:4]:
             print("    |", linha[:300])
+        if "situacao" in nome:   # arquivo de situação dos poços: distribuição das colunas-chave
+            import pandas as pd
+            d = pd.read_csv(io.BytesIO(b), sep=None, engine="python", dtype=str, encoding="utf-8-sig", on_bad_lines="skip")
+            print(f"    {len(d)} linhas; colunas: {list(d.columns)}")
+            for c in d.columns:
+                if re.search(r"situa|ambiente|estado|data", c, re.I):
+                    print(f"    [{c}] {d[c].nunique()} valores; mais comuns: {d[c].value_counts().head(8).to_dict()}; vazios: {int(d[c].isna().sum())}")
+                    if re.search(r"data", c, re.I):
+                        dd = pd.to_datetime(d[c], dayfirst=True, errors="coerce")
+                        print(f"      de {dd.min()} a {dd.max()}; por ano (últimos): {dd.dt.year.value_counts().sort_index().tail(8).to_dict()}")
     except Exception as e:  # diagnóstico: nunca derruba a execução
         print(f"    não consegui abrir: {e!r}"[:200])
 

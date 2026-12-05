@@ -16,7 +16,7 @@ PAGINAS = [
     "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao",
     "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/situacao-de-pocos",
 ]
-CANDIDATO = re.compile(r"situa|poco|poço", re.I)
+CANDIDATO = re.compile(r"situacao-pocos", re.I)
 
 
 def descobrir() -> None:
