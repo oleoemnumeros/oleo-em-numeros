@@ -201,6 +201,9 @@ jobs:
 
       # preços da semana (ANP, levantamento semanal): o robô confere todo dia se saiu semana nova;
       # só o resumo de cada semana fica em cache. Falha aqui nunca trava o site.
+      - name: Situação dos poços (ANP)
+        run: python -m robo.situacao || echo "::warning::Download da situação dos poços falhou; a aba Poços sai sem essa seção."
+
       - name: Recupera as semanas de preços
         uses: actions/cache/restore@v4
         with:

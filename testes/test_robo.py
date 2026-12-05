@@ -385,6 +385,15 @@ def test_painel_de_pocos_conta_produzindo_media_e_rankings_por_ambiente(base, tm
     h = (tmp_path / "s" / "pocos" / "index.html").read_text("utf-8")
     assert "Poços em produção em" in h and "Maiores poços no mar" in h and "Maiores poços em terra" in h
     assert "Poços em produção por estado" in h and "Mediana" in h and "?p=" in h
+    assert "Situação dos poços no Brasil" not in h                      # sem o arquivo da ANP, a seção não aparece
+    (proc / "situacao.json").write_text(json.dumps({"atualizado": "2026-11-18", "total": 10, "grupos": {
+        "Produzindo": {"total": 4, "terra": 3, "mar": 1}, "Fechado": {"total": 2, "terra": 2, "mar": 0},
+        "Abandono temporário": {"total": 1, "terra": 1, "mar": 0}, "Abandono permanente": {"total": 1, "terra": 0, "mar": 1},
+        "Arrasado": {"total": 2, "terra": 2, "mar": 0}}, "situacoes": [], "estados": [
+        {"estado": "Bahia", "total": 10, "terra": 8, "mar": 2, "grupos": {"Produzindo": 4, "Arrasado": 2}}]}), "utf-8")
+    gerar(proc, tmp_path / "s3", limpos=True)
+    h = (tmp_path / "s3" / "pocos" / "index.html").read_text("utf-8")
+    assert "Situação dos poços no Brasil" in h and "Arrasados" in h and "18/11/2026" in h and "Situação dos poços por estado" in h
 
 
 def test_situacao_dos_pocos_conta_por_grupo_ambiente_estado_e_ano(tmp_path):

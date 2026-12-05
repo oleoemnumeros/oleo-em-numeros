@@ -79,6 +79,39 @@
 </section>
 {% endif %}
 
+{% if sit %}
+{% set g = sit.grupos %}
+<section class="miolo secao" id="situacao-pocos">
+<h2>Situação dos poços no Brasil</h2>
+<p class="sub">{{ fmt(sit.total) }} poços de petróleo e gás no cadastro da ANP, por situação atual (posição de {{ dia(sit.atualizado) }}). Fechado e abandonado não é a mesma coisa: poço fechado pode voltar a produzir; poço arrasado teve o abandono concluído e a cabeça removida.</p>
+<div class="kpis kpis-6">
+{{ kpi('Poços no cadastro', fmt(sit.total), 'no total', principal=True) }}
+{{ kpi('Produzindo', fmt(g['Produzindo'].total), 'poços') }}
+{{ kpi('Arrasados', fmt(g['Arrasado'].total), 'poços') }}
+{{ kpi('Abandono permanente', fmt(g['Abandono permanente'].total), 'poços') }}
+{{ kpi('Abandono temporário', fmt(g['Abandono temporário'].total), 'poços') }}
+{{ kpi('Fechados', fmt(g['Fechado'].total), 'poços') }}
+</div>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Situação</th><th class="n">Em terra</th><th class="n">No mar</th><th class="n">Total</th></tr></thead>
+<tbody>
+{% for nome, v in g.items() %}<tr><th scope="row">{{ nome }}</th><td class="n">{{ fmt(v.terra) }}</td><td class="n">{{ fmt(v.mar) }}</td><td class="n"><strong>{{ fmt(v.total) }}</strong></td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<h2 id="situacao-por-estado">Situação dos poços por estado</h2>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Estado</th><th class="n">Total</th><th class="n">Produzindo</th><th class="n">Fechado</th><th class="n">Abandono temporário</th><th class="n">Abandono permanente</th><th class="n">Arrasado</th></tr></thead>
+<tbody>
+{% for e in sit.estados %}<tr><th scope="row">{{ e.estado }}</th><td class="n"><strong>{{ fmt(e.total) }}</strong></td><td class="n">{{ fmt(e.grupos.get('Produzindo', 0)) }}</td><td class="n">{{ fmt(e.grupos.get('Fechado', 0)) }}</td><td class="n">{{ fmt(e.grupos.get('Abandono temporário', 0)) }}</td><td class="n">{{ fmt(e.grupos.get('Abandono permanente', 0)) }}</td><td class="n">{{ fmt(e.grupos.get('Arrasado', 0)) }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">Fonte: ANP, arquivo "Situação de poços" (situação atual de cada poço, conforme a Resolução ANP 699/2017). Os demais poços ficam em "Injetando ou captando água", "Aguardando arrasamento", "Devolvido à ANP" e "Outras situações" na primeira tabela. Esta contagem é do cadastro de {{ dia(sit.atualizado) }} e não bate com a de poços produzindo acima, que usa a produção de {{ mes_extenso(painel.mes) if painel else 'um mês anterior' }}. A ANP não informa a data em que cada poço foi arrasado (a data de referência da situação vem em lotes de cadastro), por isso não mostramos a evolução dos arrasamentos ao longo do tempo.</p>
+</section>
+{% endif %}
 <noscript><section class="miolo secao"><p>Esta página precisa de JavaScript para buscar os poços.</p></section></noscript>
 
 <script>

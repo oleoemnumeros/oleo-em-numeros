@@ -510,7 +510,9 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     if r_pocos:
         print(f"Busca de poços: {r_pocos['pocos']} poços ({r_pocos['ativos']} ativos) em {r_pocos['campos']} campos, {r_pocos['mb']} MB; "
               f"índice {r_pocos['indice_mb']} MB; maior campo {r_pocos['maior']}")
-    escrever("pocos/", "pocos.html", secao="pocos", titulo="Produção por poço", painel=(r_pocos or {}).get("painel"),
+    arq_sit = dados / "situacao.json"
+    SIT = json.loads(arq_sit.read_text("utf-8")) if arq_sit.exists() else None
+    escrever("pocos/", "pocos.html", secao="pocos", titulo="Produção por poço", painel=(r_pocos or {}).get("painel"), sit=SIT, dia=dia,
              descricao="Quantos poços produzem no mar e em terra, a produção média por poço e os maiores poços de óleo e de gás "
                        "do Brasil. Busque qualquer poço e veja a produção mês a mês desde 2018. Dados da ANP.")
     M = gerar_mapa(dados, saida, ag) if env.globals["tem_mapa"] else None
