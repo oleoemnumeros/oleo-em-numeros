@@ -12,7 +12,7 @@ import os
 import re
 import shutil
 from html import unescape
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -52,6 +52,13 @@ ICONE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="M
 # ---------------- textos automáticos ----------------
 
 DESCONHECIDO = "Não identificado"  # campos sem operadora informada nos dados da ANP
+
+
+def mapa_url(p: dict, cidade: str, uf: str) -> str:
+    """Link de busca do Google Maps pelo endereço do posto (a ANP não publica coordenadas)."""
+    rua = ", ".join(x for x in (p.get("rua"), p.get("numero") if (p.get("numero") or "").upper() != "S/N" else "") if x)
+    q = ", ".join(x for x in (p.get("nome"), rua, p.get("bairro"), f"{cidade} - {uf}", p.get("cep")) if x)
+    return "https://www.google.com/maps/search/?api=1&query=" + quote(q)
 
 
 def _mais_menos(v):
@@ -349,6 +356,9 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     SEM = por_municipio(S) if S else {}
     GLP_BR = glp_brasil(S, PR["estados"]) if (S and PR) else None
     NOMES_MUN = {(m["uf"], slug(m["nome"])): m for m in (PR or {}).get("municipios", [])}
+    arq_postos = dados / "postos.json"
+    POSTOS = json.loads(arq_postos.read_text("utf-8")) if (PR and arq_postos.exists()) else None   # gasolina mais barata por município
+    env.globals.update(mapa_url=mapa_url)
     env.globals.update(tem_precos=bool(PR), tem_municipios=bool(R or PR))
     env.globals.update(ufs_royalties={e["uf"] for e in R["estados"]} if R else set())
     env.globals.update(slug_royalties_uf={e["uf"]: e["slug"] for e in R["estados"]} if R else {})
@@ -599,8 +609,13 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                         frase += f". O botijão de gás de cozinha (13 kg) saiu a R$ {fmt(sem['precos']['Gás de cozinha (13 kg)'], 2)} em média"
                     partes.insert(0, frase + ".")
                     titulo_m = f"Preço da gasolina em {m['nome']} ({m['uf']}) hoje: R$ {fmt(g_s, 2)} (média da semana)"
+                rank = ((POSTOS or {}).get("municipios") or {}).get(f"{m['uf']}/{slug(m['nome'])}")
+                if rank:
+                    p1 = rank["postos"][0]
+                    partes.append(f"O posto com a gasolina comum mais barata coletada pela ANP em {m['nome']} foi o {p1['nome']}"
+                                  f"{', no bairro ' + p1['bairro'] if p1['bairro'] else ''}, a R$ {fmt(p1['preco'], 2)} em {dia(p1['dia'])}.")
                 escrever(f"precos/{e['slug']}/{m['slug']}/", "precos_municipio.html", secao="precos", P=PR, m=m, resumo=" ".join(partes),
-                         royalties_path=roy.get((m["uf"], slug(m["nome"]))), sem=sem, dia=dia,
+                         royalties_path=roy.get((m["uf"], slug(m["nome"]))), sem=sem, dia=dia, rank=rank, postos_ate=(POSTOS or {}).get("ate"), janela=(POSTOS or {}).get("janela_dias"),
                          titulo=titulo_m, descricao=" ".join(partes)[:300], nome_busca=f"{m['nome']} ({m['uf']})")
     # ---------- royalties ----------
     if R:

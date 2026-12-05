@@ -984,6 +984,70 @@ def test_precos_paginas_so_com_dados_sem_posto_e_com_busca(base, tmp_path):
     assert "Preço da gasolina na sua cidade" in home and 'precos/#busca-mun' in home
 
 
+def _csv_postos(caminho, linhas):
+    """linhas: (uf, município, razão social, cnpj, bairro, produto, data dd/mm/aaaa, valor com vírgula, bandeira)."""
+    cab = _CAB_PRECOS
+    corpo = [f"S;{uf};{mun};{nome}; {cnpj};RUA DO SEGREDO;{i};;{bairro};00000-000;{prod};{data};{valor};;R$ / litro;{bandeira}"
+             for i, (uf, mun, nome, cnpj, bairro, prod, data, valor, bandeira) in enumerate(linhas, 1)]
+    caminho.write_text("\ufeff" + "\r\n".join([cab] + corpo) + "\r\n", "utf-8")
+
+
+def test_postos_mais_baratos_por_municipio_e_bloco_na_pagina_da_cidade(base, tmp_path):
+    from robo.executar import _leve
+    from robo.postos import bonito, extrair, processar as processar_postos
+    from robo.precos import processar, resumir
+    SP = ("SP", "SAO PAULO")
+    out = [(*SP, "POSTO MAIS BARATO LTDA", "11.111.111/0001-11", "CENTRO", "GASOLINA", "16/10/2026", "6,10", "BRANCA"),
+           (*SP, "POSTO MAIS BARATO LTDA", "11.111.111/0001-11", "CENTRO", "GASOLINA", "03/10/2026", "6,60", "BRANCA"),    # coleta velha do mesmo posto
+           (*SP, "AUTO POSTO DO ZE ME", "22.222.222/0001-22", "VILA NOVA", "GASOLINA", "17/10/2026", "6,20", "IPIRANGA"),
+           (*SP, "REDE ESQUINA S/A", "33.333.333/0001-33", "JARDINS", "GASOLINA", "18/10/2026", "6,30", "SHELL"),
+           (*SP, "POSTO CARO LTDA", "44.444.444/0001-44", "MOOCA", "GASOLINA", "15/10/2026", "6,40", "BRANCA"),
+           (*SP, "POSTO ERRO LTDA", "55.555.555/0001-55", "LAPA", "GASOLINA", "17/10/2026", "2,00", "BRANCA"),          # erro de digitação: fora da faixa
+           (*SP, "POSTO ETANOL LTDA", "66.666.666/0001-66", "LAPA", "ETANOL", "17/10/2026", "3,00", "BRANCA"),           # outro produto
+           ("RS", "SANTANA DO LIVRAMENTO", "POSTO UM LTDA", "77.777.777/0001-77", "CENTRO", "GASOLINA", "10/10/2026", "6,00", "BRANCA"),
+           ("RS", "SANTANA DO LIVRAMENTO", "POSTO DOIS LTDA", "88.888.888/0001-88", "CENTRO", "GASOLINA", "11/10/2026", "6,10", "BRANCA")]
+    antigo = [(*SP, "POSTO MAIS BARATO LTDA", "11.111.111/0001-11", "CENTRO", "GASOLINA", "20/09/2026", "5,90", "BRANCA"),
+              (*SP, "POSTO ANTIGO LTDA", "99.999.999/0001-99", "CENTRO", "GASOLINA", "02/09/2026", "5,00", "BRANCA")]
+    _csv_postos(tmp_path / "2026-10.csv", out)
+    _csv_postos(tmp_path / "2026-09.csv", antigo)
+    pasta = tmp_path / "postos"
+    pasta.mkdir()
+    for mes in ("2026-09", "2026-10"):
+        extrair(tmp_path / f"{mes}.csv").to_csv(pasta / f"dsan-{mes}-gasolina-etanol.csv.gz", index=False, compression="gzip")
+    r = processar_postos(pasta, tmp_path / "postos.json")
+    assert r["ate"] == "2026-10-18" and list(r["municipios"]) == ["SP/sao-paulo"]     # Santana: só 2 postos, sem ranking
+    sp = r["municipios"]["SP/sao-paulo"]
+    assert sp["n"] == 4                                                              # sem o erro de R$ 2, sem o posto de setembro
+    assert [p["preco"] for p in sp["postos"]] == [6.1, 6.2, 6.3] and sp["postos"][0]["dia"] == "2026-10-16"
+    assert sp["postos"][0]["nome"] == "Posto Mais Barato LTDA" and sp["postos"][1]["nome"] == "Auto Posto do Ze ME"
+    assert sp["postos"][0]["bairro"] == "Centro" and sp["postos"][0]["cep"] == "00000-000"
+    assert "111111110001" not in json.dumps(r)                                       # o CNPJ não vai para o site
+    assert bonito("RODOVIA BR-364 (RIO BRANCO) KM 4") == "Rodovia BR-364 (Rio Branco) Km 4"
+
+    ag = _leve(agregar(base))
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "agregados.json").write_text(json.dumps(ag, ensure_ascii=False, default=str), "utf-8")
+    agg = tmp_path / "agg"
+    agg.mkdir()
+    for mes in ("2026-09", "2026-10"):
+        _csv_precos(tmp_path / f"p{mes}.csv", mes)
+        resumir(tmp_path / f"p{mes}.csv").to_csv(agg / f"{mes}.csv.gz", index=False, compression="gzip")
+    processar(agg, proc / "precos.json")
+    gerar(proc, tmp_path / "s1", limpos=True)
+    assert "posto-mais-barato" not in (tmp_path / "s1" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
+    (proc / "postos.json").write_text((tmp_path / "postos.json").read_text("utf-8"), "utf-8")
+    gerar(proc, tmp_path / "s2", limpos=True)
+    mun = (tmp_path / "s2" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
+    assert "Onde a gasolina está mais barata em São Paulo" in mun and "Posto Mais Barato LTDA" in mun and "R$ 6,10" in mun
+    assert "Bandeira branca" in mun and "Ver no mapa" in mun and "16/10/2026" in mun and "Centro" in mun
+    assert "https://www.google.com/maps/search/?api=1&amp;query=Posto%20Mais%20Barato%20LTDA" in mun and "Sao%20Paulo" not in mun
+    assert "O posto com a gasolina comum mais barata coletada pela ANP em São Paulo foi o Posto Mais Barato LTDA, no bairro Centro, a R$ 6,10" in mun
+    assert "Posto Antigo" not in mun and "Posto Erro" not in mun and "11.111.111" not in mun
+    rs = (tmp_path / "s2" / "precos" / "rio-grande-do-sul" / "sant-ana-do-livramento" / "index.html").read_text("utf-8")
+    assert "posto-mais-barato" not in rs
+
+
 def test_royalties_do_municipio_mostram_o_preco_e_ligam_a_pagina_de_precos(base, tmp_path, monkeypatch):
     """Município com preço de combustível ganha o quadro e o link; sem preço, a página de royalties fica como era."""
     import json

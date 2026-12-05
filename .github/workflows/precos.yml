@@ -23,7 +23,9 @@ jobs:
       - name: Recupera os resumos de preços
         uses: actions/cache/restore@v4
         with:
-          path: dados/precos/agg
+          path: |
+            dados/precos/agg
+            dados/precos/postos
           key: precos-${{ github.run_id }}
           restore-keys: precos-
       - name: Executa
@@ -32,7 +34,9 @@ jobs:
         if: always() && hashFiles('dados/precos/agg/*.csv.gz') != ''
         uses: actions/cache/save@v4
         with:
-          path: dados/precos/agg
+          path: |
+            dados/precos/agg
+            dados/precos/postos
           key: precos-${{ github.run_id }}
       - name: Exporta para o ramo exportacao-precos
         run: |

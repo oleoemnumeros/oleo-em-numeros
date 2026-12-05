@@ -17,6 +17,28 @@
 </div>
 </section>
 
+{% if rank %}
+<section class="miolo secao" id="posto-mais-barato">
+<div class="cartao">
+<div class="linha-titulo"><h2>Onde a gasolina está mais barata em {{ m.nome }}</h2></div>
+<p class="legenda">Os {{ rank.postos|length }} postos com o menor preço de gasolina comum entre os {{ rank.n }} que a ANP pesquisou em {{ m.nome }} até {{ dia(postos_ate) }}</p>
+<div class="tabela">
+<table>
+<thead><tr><th>Posto</th><th>Endereço</th><th class="n">Gasolina comum</th><th class="n">Coleta</th><th>Mapa</th></tr></thead>
+<tbody>
+{% for p in rank.postos %}<tr><th scope="row">{{ p.nome }}{% if p.bandeira %}<br><span class="nota">{{ 'Bandeira branca' if p.bandeira|upper == 'BRANCA' else 'Bandeira ' ~ p.bandeira }}</span>{% endif %}</th>
+<td>{{ p.rua }}{% if p.numero and p.numero|upper != 'S/N' %}, {{ p.numero }}{% endif %}{% if p.bairro %}<br><span class="nota">{{ p.bairro }}</span>{% endif %}</td>
+<td class="n"><strong>R$ {{ fmt(p.preco, 2) }}</strong>{% if loop.first and rank.mediana and p.preco < rank.mediana * 0.995 %}<br><span class="nota">{{ fmt((1 - p.preco / rank.mediana) * 100, 1) }}% abaixo da mediana</span>{% endif %}</td>
+<td class="n">{{ dia(p.dia) }}</td>
+<td><a href="{{ mapa_url(p, m.nome, m.uf) }}" target="_blank" rel="noopener nofollow">Ver no mapa<span class="sr"> (abre em nova aba)</span></a></td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+<p class="nota">Preço coletado pela ANP na data indicada, num levantamento por amostra: o posto pode ter mudado o preço desde então e outros postos da cidade podem estar mais baratos. Confirme no posto antes de ir. Nome, endereço e bandeira vêm do cadastro da ANP e são publicados como estão. Só entram postos com coleta nos últimos {{ janela }} dias; o link abre uma busca no Google Maps pelo endereço.</p>
+</div>
+</section>
+{% endif %}
+
 {% if sem %}
 <section class="miolo secao">
 <div class="cartao">
@@ -89,7 +111,7 @@
 </tbody>
 </table>
 </div>
-<p class="nota">Fonte: levantamento de preços da ANP. O site mostra só médias do município, nunca o preço de um posto. Mínimo e máximo, e postos pesquisados, são do mês mais recente. <a href="{{ u('precos/' ~ m.estado_slug ~ '/') }}">Outros municípios {{ m.estado_de }}</a> · <a href="{{ u('precos/') }}">Brasil</a>{% if royalties_path %} · <a href="{{ u(royalties_path) }}">Royalties de {{ m.nome }}</a>{% endif %} · <a href="{{ u('sobre/') }}#precos">Como calculamos</a></p>
+<p class="nota">Fonte: levantamento de preços da ANP. As médias, o mínimo e o máximo são do município, no mês mais recente.{% if rank %} O ranking de postos usa só as coletas dos últimos dias.{% endif %} <a href="{{ u('precos/' ~ m.estado_slug ~ '/') }}">Outros municípios {{ m.estado_de }}</a> · <a href="{{ u('precos/') }}">Brasil</a>{% if royalties_path %} · <a href="{{ u(royalties_path) }}">Royalties de {{ m.nome }}</a>{% endif %} · <a href="{{ u('sobre/') }}#precos">Como calculamos</a></p>
 </div>
 </section>
 {% endblock %}

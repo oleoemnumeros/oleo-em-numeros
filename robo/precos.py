@@ -2,8 +2,9 @@
 
 A ANP publica os preços coletados posto a posto: arquivos semestrais até 2022 e mensais desde 2023
 (gasolina e etanol num arquivo, diesel e GNV noutro). O robô não guarda os arquivos (são centenas de
-MB): lê cada um, resume por município, produto e mês e guarda só o resumo em dados/precos/agg. O site
-mostra só médias por município, estado e país: nunca o posto, o endereço nem a bandeira.
+MB): lê cada um, resume por município, produto e mês e guarda só o resumo em dados/precos/agg. Dos arquivos
+dos meses recentes guarda também a última coleta de gasolina de cada posto (dados/precos/postos), de onde
+robo/postos.py tira os postos mais baratos por município. As médias, os rankings e os mínimos vêm do resumo.
 
 Uso:
     python -m robo.precos                # baixa o que falta e processa
@@ -125,6 +126,16 @@ def baixar_e_resumir(destino: Path = AGG) -> int:
             tmp.write_bytes(conteudo)
             res = resumir(tmp)
         res.to_csv(arq, index=False, compression="gzip")
+        if _recente(chave) and chave.endswith("gasolina-etanol"):
+            try:
+                from . import postos
+                postos.PASTA.mkdir(parents=True, exist_ok=True)
+                with tempfile.TemporaryDirectory() as t:
+                    tmp = Path(t) / f"arq{sufixo}"
+                    tmp.write_bytes(conteudo)
+                    postos.extrair(tmp).to_csv(postos.PASTA / f"{chave}.csv.gz", index=False, compression="gzip")
+            except Exception as e:   # os postos são um extra: nunca derrubam o resumo de preços
+                print(f"::warning::Preços: não extraí os postos de {chave}: {str(e)[:100]}")
         feitos += 1
         print(f"Preços: {chave}: {len(conteudo) / 1e6:.1f} MB -> {len(res)} linhas")
     return feitos
@@ -215,6 +226,12 @@ def main() -> None:
         raise SystemExit("Sem arquivos de preços resumidos")
     print(f"Preços: {r['meses'][0]} a {r['ultimo']} (coletas até {r['coleta_ate']}), {len(r['municipios'])} municípios, "
           f"produtos: {', '.join(r['produtos'])}")
+    try:
+        from . import postos
+        p = postos.processar(postos.PASTA, config.PROCESSADOS / "postos.json")
+        print(f"Postos: {'sem arquivos' if p is None else str(len(p['municipios'])) + ' municípios com ranking, coletas até ' + p['ate']}")
+    except Exception as e:
+        print(f"::warning::Postos: {str(e)[:150]}")
 
 
 if __name__ == "__main__":
