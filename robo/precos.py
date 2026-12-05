@@ -189,8 +189,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sem-baixar", action="store_true")
     ap.add_argument("--listar", action="store_true")
+    ap.add_argument("--postos", action="store_true", help="diagnóstico: arquivos de preço por posto das últimas semanas")
     ap.add_argument("--baixar", nargs="*")
     a = ap.parse_args()
+    if a.postos:
+        from . import postos
+        postos.descobrir()
+        return
     if a.listar:
         for k, u in fontes().items():
             print(k, unquote(u))
