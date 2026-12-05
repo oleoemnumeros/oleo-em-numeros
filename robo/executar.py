@@ -75,6 +75,9 @@ def main(argv=None) -> int:
         print("\nNenhum dado lido. Veja os erros acima.")
         return 1
 
+    resumo = (base[(base["petroleo_bbl_d"] > 0) | (base["gas_mil_m3_d"] > 0)].groupby(["periodo", "ambiente"])["poco"].nunique()
+              .unstack(fill_value=0).tail(6))
+    print("\nPoços ativos por mês e ambiente (últimos 6 meses):\n" + resumo.to_string())
     base, adiados = aparar_incompletos(base)
     ag = agregar(base)
     ok, criticos, avisos = conferir(base, ag)
