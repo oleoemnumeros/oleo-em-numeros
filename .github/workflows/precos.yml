@@ -44,6 +44,7 @@ jobs:
             mkdir -p /tmp/exp/precos
             cp dados/precos/*.* /tmp/exp/precos/ 2>/dev/null || true
             cp dados/processados/precos.json /tmp/exp/precos/ 2>/dev/null || true
+            cp dados/processados/postos.json /tmp/exp/precos/ 2>/dev/null || true
             cd /tmp/exp && tar czf precos.tgz precos && rm -rf precos && git init -q -b exportacao-precos
             git -c user.name="Óleo em Números" -c user.email="oleoemnumeros@users.noreply.github.com" add precos.tgz
             git -c user.name="Óleo em Números" -c user.email="oleoemnumeros@users.noreply.github.com" commit -qm "Preços da ANP para desenvolvimento"
