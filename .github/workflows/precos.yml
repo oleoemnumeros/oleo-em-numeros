@@ -23,21 +23,29 @@ jobs:
       - name: Recupera os resumos de preços
         uses: actions/cache/restore@v4
         with:
-          path: |
-            dados/precos/agg
-            dados/precos/postos
+          path: dados/precos/agg
           key: precos-${{ github.run_id }}
           restore-keys: precos-
+      - name: Recupera os postos mais baratos
+        uses: actions/cache/restore@v4
+        with:
+          path: dados/precos/postos
+          key: postos-${{ github.run_id }}
+          restore-keys: postos-
       - name: Executa
         run: python -m robo.precos ${{ inputs.args }}
       - name: Guarda os resumos de preços
         if: always() && hashFiles('dados/precos/agg/*.csv.gz') != ''
         uses: actions/cache/save@v4
         with:
-          path: |
-            dados/precos/agg
-            dados/precos/postos
+          path: dados/precos/agg
           key: precos-${{ github.run_id }}
+      - name: Guarda os postos mais baratos
+        if: always() && hashFiles('dados/precos/postos/*.csv.gz') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: dados/precos/postos
+          key: postos-${{ github.run_id }}
       - name: Exporta para o ramo exportacao-precos
         run: |
           if ls dados/precos/*.* >/dev/null 2>&1 || ls dados/processados/precos.json >/dev/null 2>&1; then
