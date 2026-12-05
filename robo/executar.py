@@ -28,18 +28,35 @@ def _leve(ag: dict) -> dict:
 
 
 def aparar_incompletos(base):
-    """Tira do fim da série os meses em que a ANP só publicou terra ou só mar (o outro ambiente costuma sair dias depois).
+    """Tira do fim da série os meses que a ANP ainda não terminou de publicar.
 
-    O site fica no último mês com os dois ambientes e avança quando o outro chegar. Lacunas no meio da série
-    continuam como estão: só o que vem depois do último mês completo é adiado.
+    Mês incompleto = falta terra ou mar, ou um dos ambientes tem menos de 70% dos poços ativos da mediana dos
+    3 meses anteriores (a ANP às vezes solta o trimestre de terra aos pedaços). O site fica no último mês
+    completo e avança quando os dados chegarem. Só o que vem depois do último mês completo é adiado: lacunas
+    no meio da série continuam como estão.
     """
-    amb = base.groupby("periodo")["ambiente"].agg(lambda x: {"terra", "mar"} <= set(x))
-    completos = amb[amb].index
-    if completos.empty:
+    ativos = base[(base["petroleo_bbl_d"] > 0) | (base["gas_mil_m3_d"] > 0)]
+    n = ativos.groupby(["periodo", "ambiente"])["poco"].nunique().unstack(fill_value=0)
+    for amb in ("terra", "mar"):
+        if amb not in n:
+            n[amb] = 0
+    meses = sorted(base["periodo"].unique())
+    n = n.reindex(meses, fill_value=0)
+    presentes = base.groupby("periodo")["ambiente"].agg(lambda x: {"terra", "mar"} <= set(x))
+
+    def completo(i):
+        m = meses[i]
+        if not presentes.get(m, False):
+            return False
+        ref = n.iloc[max(0, i - 3):i]
+        return all(n.iloc[i][a] >= 0.7 * ref[a].median() for a in ("terra", "mar")) if len(ref) else True
+
+    k = len(meses)
+    while k > 0 and not completo(k - 1):
+        k -= 1
+    if k == 0 or k == len(meses):
         return base, []
-    ultimo = completos.max()
-    adiados = sorted(p for p in base["periodo"].unique() if p > ultimo)
-    return (base[base["periodo"] <= ultimo], adiados) if adiados else (base, [])
+    return base[base["periodo"] <= meses[k - 1]], meses[k:]
 
 
 def main(argv=None) -> int:

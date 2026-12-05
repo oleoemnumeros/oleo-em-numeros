@@ -1487,14 +1487,23 @@ def test_fundo_especial_do_petroleo(base, tmp_path, monkeypatch):
     assert "royalties/mato-grosso/" in (tmp_path / "site" / "royalties" / "index.html").read_text("utf-8")
 
 
-def test_mes_so_com_terra_ou_so_com_mar_fica_para_depois():
+def test_mes_incompleto_na_ponta_fica_para_depois():
     import pandas as pd
     from robo.executar import aparar_incompletos
-    b = pd.DataFrame({"periodo": ["2026-08", "2026-08", "2026-09", "2026-09", "2026-10"],
-                      "ambiente": ["terra", "mar", "terra", "mar", "mar"], "poco": list("abcde")})
-    out, adiados = aparar_incompletos(b)
-    assert adiados == ["2026-10"] and out["periodo"].max() == "2026-09" and len(out) == 4
-    b2 = pd.DataFrame({"periodo": ["2026-09", "2026-09"], "ambiente": ["terra", "mar"], "poco": ["a", "b"]})
-    assert aparar_incompletos(b2)[1] == [] and len(aparar_incompletos(b2)[0]) == 2
-    b3 = pd.DataFrame({"periodo": ["2026-10"], "ambiente": ["mar"], "poco": ["a"]})
-    assert aparar_incompletos(b3)[1] == [] and len(aparar_incompletos(b3)[0]) == 1      # sem mês completo, nada a aparar (o conferidor reprova)
+
+    def mes(p, terra, mar):
+        return [{"periodo": p, "ambiente": "terra", "poco": f"t{i}", "petroleo_bbl_d": 1.0, "gas_mil_m3_d": 0.0} for i in range(terra)] + \
+               [{"periodo": p, "ambiente": "mar", "poco": f"m{i}", "petroleo_bbl_d": 1.0, "gas_mil_m3_d": 0.0} for i in range(mar)]
+    ok = [x for p in ("2026-05", "2026-06", "2026-07", "2026-08") for x in mes(p, 100, 10)]
+    # setembro com só metade da terra e outubro só com mar: os dois ficam para depois
+    out, adiados = aparar_incompletos(pd.DataFrame(ok + mes("2026-09", 50, 10) + mes("2026-10", 0, 10)))
+    assert adiados == ["2026-09", "2026-10"] and out["periodo"].max() == "2026-08"
+    # tudo completo: nada muda
+    out, adiados = aparar_incompletos(pd.DataFrame(ok + mes("2026-09", 95, 10)))
+    assert adiados == [] and out["periodo"].max() == "2026-09"
+    # buraco no meio da série não é cortado
+    meio = [x for p, t in (("2026-05", 100), ("2026-06", 40), ("2026-07", 100), ("2026-08", 100)) for x in mes(p, t, 10)]
+    out, adiados = aparar_incompletos(pd.DataFrame(meio))
+    assert adiados == [] and len(out) == len(meio)
+    # sem nenhum mês completo, nada a aparar (o conferidor reprova)
+    assert aparar_incompletos(pd.DataFrame(mes("2026-10", 0, 10)))[1] == []
