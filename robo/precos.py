@@ -206,7 +206,7 @@ def main() -> None:
     a = ap.parse_args()
     if a.situacao_pocos:
         from . import situacao
-        situacao.descobrir()
+        situacao.main(["--resumo"])
         return
     if a.postos:
         from . import postos

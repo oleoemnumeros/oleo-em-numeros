@@ -387,6 +387,29 @@ def test_painel_de_pocos_conta_produzindo_media_e_rankings_por_ambiente(base, tm
     assert "Poços em produção por estado" in h and "Mediana" in h and "?p=" in h
 
 
+def test_situacao_dos_pocos_conta_por_grupo_ambiente_estado_e_ano(tmp_path):
+    from robo.situacao import grupo_de, processar
+    cab = ("Nome_poço_anp,Campo,Bacia,Operador_atual,Ambiente,Estado,Data_de_referência_situação,"
+           "Data_atualização_da_situação,Situação_do_poço,Método_de_elevação")
+    linhas = [("1-A-1-BA", "TERRA", "BAHIA", "01/05/2025", "ARRASADO"), ("1-A-2-BA", "TERRA", "BAHIA", "10/03/2025", "ARRASADO"),
+              ("1-A-3-BA", "TERRA", "BAHIA", "10/03/2024", "PRODUZINDO"), ("1-B-1-RJ", "MAR", "RIO DE JANEIRO", "02/01/2024", "ARRASADO"),
+              ("1-B-2-RJ", "MAR", "RIO DE JANEIRO", "02/01/2020", "ABANDONADO PERMANENTEMENTE"),
+              ("1-B-3-RJ", "MAR", "RIO DE JANEIRO", "02/01/2020", "ABANDONADO TEMPORARIAMENTE COM MONITORAMENTO"),
+              ("1-B-4-RJ", "MAR", "RIO DE JANEIRO", "02/01/2020", "SITUAÇÃO NOVA QUALQUER")]
+    corpo = [f"{n},CAMPO,BACIA,EMP,{amb},{uf},{ref},12/11/2026,{sit},SEM MÉTODO DE ELEVAÇÃO" for n, amb, uf, ref, sit in linhas]
+    csv = tmp_path / "situacao.csv"
+    csv.write_text("\ufeff" + "\n".join([cab] + corpo) + "\n", "utf-8")
+    r = processar(csv, tmp_path / "situacao.json")
+    assert r["total"] == 7 and r["atualizado"] == "2026-11-12"
+    assert r["grupos"]["Arrasado"] == {"total": 3, "terra": 2, "mar": 1}
+    assert r["grupos"]["Produzindo"]["total"] == 1 and r["grupos"]["Abandono temporário"]["mar"] == 1
+    assert r["grupos"]["Abandono permanente"]["total"] == 1 and r["grupos"]["Outras situações"]["total"] == 1
+    assert r["arrasados_por_ano"] == {2024: 1, 2025: 2} and r["arrasados_por_ano_mar"] == {2024: 1}
+    ba = next(e for e in r["estados"] if e["estado"].startswith("Bahia"))
+    assert ba["total"] == 3 and ba["grupos"]["Arrasado"] == 2
+    assert grupo_de("Produzindo e injetando") == "Produzindo" and grupo_de("") == "Outras situações"
+
+
 # ---------------- resultados trimestrais (CVM) ----------------
 
 def _cvm_fake(tmp_path):
