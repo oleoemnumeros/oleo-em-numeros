@@ -41,10 +41,24 @@ def texto_pdf(conteudo: bytes) -> str:
     with tempfile.TemporaryDirectory() as t:
         arq = Path(t) / "informe.pdf"
         arq.write_bytes(conteudo)
-        return subprocess.run(["pdftotext", "-layout", str(arq), "-"], capture_output=True, text=True, check=True).stdout
+        try:
+            return subprocess.run(["pdftotext", "-layout", str(arq), "-"], capture_output=True, text=True, check=True).stdout
+        except (FileNotFoundError, subprocess.CalledProcessError) as e:
+            print(f"pdftotext indisponível ({e!r}); usando pypdf")
+            from pypdf import PdfReader
+            return "\n".join((p.extract_text() or "") for p in PdfReader(str(arq)).pages)
 
 
 def diagnostico() -> None:
+    import traceback
+    try:
+        _diagnostico()
+    except Exception:
+        traceback.print_exc()
+        print("::warning::diagnóstico da Margem falhou")
+
+
+def _diagnostico() -> None:
     pdfs = informes()
     print(f"{len(pdfs)} informes na página:")
     for u in pdfs:
