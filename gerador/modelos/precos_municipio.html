@@ -12,7 +12,7 @@
 {% if b.ETANOL %}{{ kpi('Etanol', 'R$ ' ~ fmt(b.ETANOL.k.valor, 2), 'por litro', (fmt_var(b.ETANOL.k.var12) ~ ' em 12 meses') if b.ETANOL.k.var12 is not none else None, var_classe(b.ETANOL.k.var12, inverter=True)) }}{% endif %}
 {% if b['DIESEL S10'] %}{{ kpi('Diesel S10', 'R$ ' ~ fmt(b['DIESEL S10'].k.valor, 2), 'por litro', (fmt_var(b['DIESEL S10'].k.var12) ~ ' em 12 meses') if b['DIESEL S10'].k.var12 is not none else None, var_classe(b['DIESEL S10'].k.var12, inverter=True)) }}{% endif %}
 {% if m.razao_ult is not none %}{{ kpi('Etanol ÷ gasolina', fmt(m.razao_ult, 0) ~ '%', 'do preço da gasolina', 'abaixo de 70%, o etanol costuma compensar') }}{% endif %}
-{% if g.min is defined and g.min %}{{ kpi('Menor preço da gasolina', 'R$ ' ~ fmt(g.min, 2), 'por litro', 'o mais baixo coletado em ' ~ m.nome ~ ' em ' ~ mes_extenso(g.k.mes)) }}{% endif %}
+{% if g.min is defined and g.min %}{{ kpi('Menor preço do mês', 'R$ ' ~ fmt(g.min, 2), 'gasolina, por litro', 'o mais baixo de todas as coletas de ' ~ mes_extenso(g.k.mes) ~ (' (a lista de postos abaixo usa só as coletas mais recentes)' if rank else '')) }}{% endif %}
 {% if m.vs_uf is not none %}{{ kpi('Frente ao estado', fmt_var(m.vs_uf), 'gasolina, média ' ~ m.estado_de ~ ': R$ ' ~ fmt(m.ref_uf, 2), (fmt_var(m.vs_br) ~ ' frente ao Brasil') if m.vs_br is not none else None) }}{% endif %}
 </div>
 </section>

@@ -1031,7 +1031,7 @@ def test_precos_paginas_so_com_dados_sem_posto_e_com_busca(base, tmp_path):
     mun = (tmp_path / "s3" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
     assert "Nesta semana" in mun and "Preço da gasolina em São Paulo (SP) hoje: R$ 6,14 (média da semana)" in mun
     assert "alta de 4 centavos na semana" in mun and "14/11/2026" in mun
-    assert "Gás de cozinha" not in mun and "Menor preço da gasolina" in mun      # sem botijão na planilha, sem o quadro
+    assert "Gás de cozinha" not in mun and "Menor preço do mês" in mun      # sem botijão na planilha, sem o quadro
 
     # gás de cozinha: botijão na cidade, no Brasil e por estado; atalho na home
     for w, v in zip(sem["semanas"], (101.0, 104.5)):
@@ -1110,6 +1110,8 @@ def test_postos_mais_baratos_por_municipio_e_bloco_na_pagina_da_cidade(base, tmp
     assert "https://www.google.com/maps/search/?api=1&amp;query=Posto%20Mais%20Barato%20LTDA" in mun and "Sao%20Paulo" not in mun
     assert "O posto com a gasolina comum mais barata coletada pela ANP em São Paulo foi o Posto Mais Barato LTDA, no bairro Centro, a R$ 6,10" in mun
     assert "Posto Antigo" not in mun and "Posto Erro" not in mun and "11.111.111" not in mun
+    assert "Menor preço do mês" in mun and "a lista de postos abaixo usa só as coletas mais recentes" in mun
+    assert "a lista de postos abaixo" not in (tmp_path / "s1" / "precos" / "sao-paulo" / "sao-paulo" / "index.html").read_text("utf-8")
     rs = (tmp_path / "s2" / "precos" / "rio-grande-do-sul" / "sant-ana-do-livramento" / "index.html").read_text("utf-8")
     assert "posto-mais-barato" not in rs
 
