@@ -104,10 +104,29 @@ def processar(csv: Path, saida: Path | None = None) -> dict:
     return r
 
 
+def margem_equatorial(csv: Path) -> None:
+    """Diagnóstico: poços (só mar) das bacias da Margem Equatorial no arquivo da ANP."""
+    d = pd.read_csv(csv, sep=",", dtype=str, encoding="utf-8-sig", on_bad_lines="skip").apply(lambda c: c.str.strip())
+    c_bacia, c_amb = _col(d, "bacia"), _col(d, "ambiente")
+    d["b"] = d[c_bacia].map(lambda x: sem_acento(str(x)).upper())
+    mar = d[d[c_amb].str.upper() == "MAR"]
+    print("\nPoços no mar por bacia (arquivo da ANP):", mar["b"].value_counts().head(25).to_dict())
+    alvo = mar[mar["b"].str.contains("FOZ|PARA|BARREIRINHAS|CEARA|MARANHAO", regex=True)]
+    print(f"Margem Equatorial (Foz, Pará-Maranhão, Barreirinhas, Ceará): {len(alvo)} poços no mar")
+    for b, x in alvo.groupby("b"):
+        print(f"\n== {b}: {len(x)} poços; situações: {x[_col(d, 'situacao_do_poco')].value_counts().to_dict()}")
+        cols = [c for c in d.columns if any(k in sem_acento(c).lower() for k in ("nome_poco", "campo", "operador", "data_inicio_perfuracao", "data_termino", "situacao_do_poco", "latitude", "longitude", "estado"))]
+        recente = x.assign(_d=pd.to_datetime(x[_col(d, "data_inicio_perfuracao")], format="%d/%m/%Y", errors="coerce")).sort_values("_d", ascending=False)
+        print(recente[cols].head(40).to_string(index=False, max_colwidth=28))
+    pot = mar[mar["b"].str.contains("POTIGUAR")]
+    print(f"\nPotiguar (mar): {len(pot)} poços; produzindo: {int((pot[_col(d, 'situacao_do_poco')].str.upper() == 'PRODUZINDO').sum())}")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sem-baixar", action="store_true")
     ap.add_argument("--descobrir", action="store_true")
+    ap.add_argument("--margem", action="store_true", help="diagnóstico: poços das bacias da Margem Equatorial")
     ap.add_argument("--resumo", action="store_true", help="imprime a distribuição dos arrasados por ano de referência")
     a = ap.parse_args(argv)
     if a.descobrir:
@@ -118,6 +137,9 @@ def main(argv=None) -> int:
                 print(unquote(h))
         return 0
     arq = PASTA / "situacao-pocos.csv" if a.sem_baixar else baixar()
+    if a.margem:
+        margem_equatorial(arq)
+        return 0
     r = processar(arq, config.PROCESSADOS / "situacao.json")
     print(f"Situação dos poços: {r['total']} poços, atualizado em {r['atualizado']}")
     for g, v in r["grupos"].items():
