@@ -117,7 +117,9 @@ def ler_informe(txt: str) -> dict:
                           "operadora": m["operadora"].strip(), "margem": m["bacia"] in MARGEM_EQUATORIAL})
     me = re.search(r"Margem Equatorial\s*:\s*(\d+)\s+blocos sob contrato.{0,200}?([\d.,]+)\s*mil\s*km.{0,200}?([\d.,]+)\s*%", txt, re.S)
     mes = {"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
-    return {"referencia": f"{ref[2]}-{mes[ref[1].lower()]:02d}" if ref else None, "posicao": _dia(corte[1]) if corte else None,
+    posicao = _dia(corte[1]) if corte else None
+    referencia = f"{ref[2]}-{mes[ref[1].lower()]:02d}" if ref else (posicao[:7] if posicao else None)   # o PDF real traz só a data de corte
+    return {"referencia": referencia, "posicao": posicao,
             "pocos": pocos, "descobertas": descobertas,
             "blocos_margem": ({"blocos": int(me[1]), "area_mil_km2": float(me[2].replace(",", ".")), "pct_area": float(me[3].replace(",", "."))} if me else None)}
 

@@ -18,11 +18,11 @@
 <p class="sub">Informe Mensal de Exploração{% if p.referencia %} de {{ p.referencia[5:] ~ '/' ~ p.referencia[:4] }}{% endif %}, com posição em {{ p.posicao or '—' }}. O informe lista os poços exploratórios com atividade no ano e as notificações de descoberta.</p>
 <div class="kpis kpis-6">
 {{ kpi('Poços da Margem em perfuração', fmt(p.perfurando), 'na posição do informe', principal=True) }}
-{{ kpi('Descobertas notificadas na Margem', fmt(p.descobertas|length), 'no ano') }}
+{{ kpi('Notificações de descoberta na Margem', fmt(p.descobertas|length), 'em ' ~ p.referencia[:4]) }}
 {{ kpi('Poços em perfuração no Brasil', fmt(p.perfurando_brasil), 'no informe') }}
 {% if p.blocos %}{{ kpi('Blocos sob contrato na Margem', fmt(p.blocos.blocos), 'blocos') }}
 {{ kpi('Área contratada', fmt(p.blocos.area_mil_km2, 1), 'mil km²') }}
-{{ kpi('Participação na área contratada do país', fmt(p.blocos.pct_area, 2) ~ '%', '') }}{% endif %}
+{{ kpi('Área da Margem sob contrato', fmt(p.blocos.pct_area, 2) ~ '%', 'das bacias da Margem') }}{% endif %}
 </div>
 {% if p.pocos %}
 <h3>Poços da Margem Equatorial no informe</h3>

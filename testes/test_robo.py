@@ -1586,7 +1586,7 @@ def test_refinaria_parada_ha_mais_de_12_meses_ainda_gera_pagina(base, tmp_path):
 
 # ---------------- Margem Equatorial ----------------
 
-INFORME_TXT = """Informe Mensal de Exploração - Outubro de 2026
+INFORME_TXT = """Informe Mensal de Exploração
 Posição em (31/10/2026)
 Notificações de Descoberta
 Poço ANP Data da Descoberta Bloco Bacia Operadora Fluido
@@ -1601,7 +1601,9 @@ Poço ANP Início da perfuração Fim da perfuração Bacia Operadora
 1-NION-1D-RN 14/08/2026 Em perfuração Potiguar Níon Energia
 1-BRSA-1405-APS 20/10/2025 Em perfuração Foz do Amazonas Petrobras
 1-BRSA-1404-DC 23/09/2025 04/05/2026* Campos Petrobras
-Margem Equatorial : 51 blocos sob contrato, 36,1 mil km² de área contratada, representando 4,08% da área contratada no país
+Margem Equatorial : 51 blocos sob contrato
+36,1 mil km² de área contratada, representando
+4,08% da área total das bacias da margem equatorial
 """
 
 
