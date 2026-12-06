@@ -202,8 +202,13 @@ def main() -> None:
     ap.add_argument("--listar", action="store_true")
     ap.add_argument("--postos", action="store_true", help="diagnóstico: arquivos de preço por posto das últimas semanas")
     ap.add_argument("--situacao-pocos", nargs="?", const=True, default=False, help="diagnóstico: arquivo de situação dos poços da ANP")
+    ap.add_argument("--margem-informe", action="store_true", help="diagnóstico: Informe Mensal de Exploração da ANP (Margem Equatorial)")
     ap.add_argument("--baixar", nargs="*")
     a = ap.parse_args()
+    if a.margem_informe:
+        from . import margem
+        margem.diagnostico()
+        return
     if a.situacao_pocos:
         from . import situacao
         situacao.main(["--resumo", "--margem"] if a.situacao_pocos == "margem" else ["--resumo"])
