@@ -80,17 +80,17 @@
 {% endif %}
 
 {% if sit %}
-{% set g = sit.grupos %}
+{% set g = sit.grupos %}{% set zero = {'total': 0, 'terra': 0, 'mar': 0} %}
 <section class="miolo secao" id="situacao-pocos">
 <h2>Situação dos poços no Brasil</h2>
 <p class="sub">{{ fmt(sit.total) }} poços de petróleo e gás no cadastro da ANP, por situação atual (posição de {{ dia(sit.atualizado) }}). Fechado e abandonado não é a mesma coisa: poço fechado pode voltar a produzir; poço arrasado teve o abandono concluído e a cabeça removida.</p>
 <div class="kpis kpis-6">
 {{ kpi('Poços no cadastro', fmt(sit.total), 'no total', principal=True) }}
-{{ kpi('Produzindo', fmt(g['Produzindo'].total), 'poços') }}
-{{ kpi('Arrasados', fmt(g['Arrasado'].total), 'poços') }}
-{{ kpi('Abandono permanente', fmt(g['Abandono permanente'].total), 'poços') }}
-{{ kpi('Abandono temporário', fmt(g['Abandono temporário'].total), 'poços') }}
-{{ kpi('Fechados', fmt(g['Fechado'].total), 'poços') }}
+{{ kpi('Produzindo', fmt(g.get('Produzindo', zero).total), 'poços') }}
+{{ kpi('Arrasados', fmt(g.get('Arrasado', zero).total), 'poços') }}
+{{ kpi('Abandono permanente', fmt(g.get('Abandono permanente', zero).total), 'poços') }}
+{{ kpi('Abandono temporário', fmt(g.get('Abandono temporário', zero).total), 'poços') }}
+{{ kpi('Fechados', fmt(g.get('Fechado', zero).total), 'poços') }}
 </div>
 <div class="cartao"><div class="tabela">
 <table>

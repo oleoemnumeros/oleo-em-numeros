@@ -91,10 +91,19 @@ def processar(csv: Path, saida: Path | None = None) -> dict:
         por_estado.append({"estado": nome_bonito(uf), **contagem(x),
                            "grupos": {g: int((x["grupo"] == g).sum()) for g in NOMES_GRUPOS if (x["grupo"] == g).any()}})
     por_estado.sort(key=lambda r: -r["total"])
+    # bacias da Margem Equatorial, só no mar: quantos poços e em que situação estão
+    d["b"] = d[_col(d, "bacia")].map(lambda x: sem_acento(str(x)).upper().replace(" - ", "-").replace(" ", ""))
+    chaves = {"FOZDOAMAZONAS": "Foz do Amazonas", "PARA-MARANHAO": "Pará-Maranhão", "BARREIRINHAS": "Barreirinhas",
+              "CEARA": "Ceará", "POTIGUAR": "Potiguar"}
+    bacias_mar = {}
+    for k, nome in chaves.items():
+        x = d[(d["b"] == k) & (d["amb"] == "mar")]
+        bacias_mar[nome] = {"total": int(len(x)), "grupos": {g: int((x["grupo"] == g).sum()) for g in NOMES_GRUPOS if (x["grupo"] == g).any()}}
     arr = d[d["grupo"] == "Arrasado"]
     por_ano = arr.groupby(arr["ref"].dt.year).size()
     r = {"atualizado": atualizado.strftime("%Y-%m-%d") if pd.notna(atualizado) else None, "total": int(len(d)),
          "grupos": por_grupo, "situacoes": por_situacao, "estados": por_estado,
+         "bacias_mar": bacias_mar,
          "arrasados_por_ano": {int(a): int(n) for a, n in por_ano.items()},
          "arrasados_por_ano_mar": {int(a): int(n) for a, n in arr[arr["amb"] == "mar"].groupby(arr["ref"].dt.year).size().items()},
          "ref_mais_comuns": {k: int(v) for k, v in arr[c_ref].value_counts().head(8).items()}}

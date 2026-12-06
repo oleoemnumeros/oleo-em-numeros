@@ -1,0 +1,150 @@
+{
+ "revisado": "2026-12-06",
+ "aviso_producao": "A produção de petróleo e gás na Foz do Amazonas é zero: a bacia está em fase de exploração (perfuração de poços para saber se há petróleo). Produção só existe depois de declaração de comercialidade, plano de desenvolvimento e licenciamento próprio.",
+ "morpho": {
+  "nome": "Morpho",
+  "poco_anp": "1-BRSA-1405-APS",
+  "bloco": "FZA-M-59",
+  "bacia": "Foz do Amazonas",
+  "operadora": "Petrobras (100%)",
+  "profundidade_total_m": 7081,
+  "lamina_dagua_m": 2886,
+  "distancia_costa_km": 175,
+  "sonda": "ODN II",
+  "inicio": "2025-10-20",
+  "fontes": [
+   {
+    "titulo": "Jornal Opção – nova descoberta no Morpho (2/10/2026): profundidade total e lâmina d'água",
+    "url": "https://www.jornalopcao.com.br/ultimas-noticias/petrobras-anuncia-nova-descoberta-de-petroleo-em-aguas-ultraprofundas-na-foz-do-amazonas-874736/"
+   },
+   {
+    "titulo": "NSC Total – primeira descoberta (14/8/2026): localização e distância da costa",
+    "url": "https://www.nsctotal.com.br/economia/petrobras-faz-primeira-descoberta-de-petroleo-ou-gas-natural-na-foz-do-amazonas"
+   }
+  ],
+  "nota_profundidade": "A Petrobras informa 7.081 m de profundidade total, dos quais 2.886 m são de lâmina d'água. A empresa não divulgou a profundidade dos reservatórios encontrados."
+ },
+ "proximos_pocos": {
+  "texto": "O Ibama autorizou em 3/9/2026 três poços exploratórios adicionais no mesmo bloco. Segundo o cronograma enviado pela Petrobras ao Ibama, a perfuração de cada um ainda não começou.",
+  "pocos": [
+   {
+    "nome": "Manga",
+    "janela": "março a outubro de 2027"
+   },
+   {
+    "nome": "Morpho Extensão (PAD Morpho)",
+    "janela": "novembro de 2027 a junho de 2028"
+   },
+   {
+    "nome": "Crotalus",
+    "janela": "julho de 2028 a janeiro de 2029"
+   }
+  ],
+  "nota": "Datas do cronograma enviado ao Ibama, segundo a imprensa; podem mudar. A Petrobras disse em dezembro de 2026 que pretende perfurar um novo poço no bloco no primeiro trimestre de 2027.",
+  "fontes": [
+   {
+    "titulo": "ClimaInfo – MPF recorre de extinção de ação (1/12/2026)",
+    "url": "https://climainfo.org.br/2026/12/01/mpf-recorre-de-extincao-de-acao-contra-exploracao-de-petroleo-na-foz-do-amazonas/"
+   },
+   {
+    "titulo": "BP Money – Petrobras planeja novo poço no 1º trimestre",
+    "url": "https://bpmoney.com.br/negocios/empresas-na-bolsa/petrobras-novo-poco-foz-do-amazonas-morpho-primeiro-trimestre"
+   }
+  ]
+ },
+ "linha_do_tempo": [
+  {
+   "dia": "2018-12",
+   "texto": "O Ibama nega à Total (hoje TotalEnergies) a licença para perfurar em cinco blocos da Foz do Amazonas.",
+   "fonte": "CNN Brasil",
+   "url": "https://www.cnnbrasil.com.br/colunas/isadora-cohen/infra/petroleo-na-foz-do-amazonas-e-o-dilema-energetico-do-brasil-apos-a-cop31/"
+  },
+  {
+   "dia": "2023-05",
+   "texto": "O Ibama rejeita o pedido de licença da Petrobras para perfurar no bloco FZA-M-59.",
+   "fonte": "S&P Global",
+   "url": "https://www.spglobal.com/commodity-insights/en/news-research/latest-news/crude-oil/102025-brazils-ibama-grants-petrobras-permit-to-drill-equatorial-margin-exploration-oil-well"
+  },
+  {
+   "dia": "2025-09",
+   "texto": "O Ibama aprova o simulado de resposta a emergências da Petrobras.",
+   "fonte": "CNN Brasil",
+   "url": "https://www.cnnbrasil.com.br/colunas/isadora-cohen/infra/petroleo-na-foz-do-amazonas-e-o-dilema-energetico-do-brasil-apos-a-cop31/"
+  },
+  {
+   "dia": "2025-10-20",
+   "texto": "O Ibama concede a Licença de Operação nº 1684/2025 para perfurar um único poço, o Morpho. A perfuração começa no mesmo dia, segundo o cadastro da ANP.",
+   "fonte": "Jovem Pan",
+   "url": "https://jovempan.com.br/noticias/economia/petrobras-recebe-licenca-do-ibama-para-exploracao-do-poco-morpho-na-bacia-da-foz-do-amazonas.html"
+  },
+  {
+   "dia": "2026-01-04",
+   "texto": "Incidente na sonda ODN II: vazamento de 18.440 litros de fluido de perfuração no mar. A perfuração fica parada por mais de um mês.",
+   "fonte": "Eixos",
+   "url": "https://eixos.com.br/petroleo-e-gas/petrobras-aguarda-nova-analise-do-ibama-para-tres-novos-pocos-na-foz-do-amazonas/"
+  },
+  {
+   "dia": "2026-02-10",
+   "texto": "O Ibama responde à Petrobras que a licença de outubro de 2025 vale para um único poço e não pode ser usada para os três poços contingentes.",
+   "fonte": "InfoAmazônia",
+   "url": "https://infoamazonia.org/2026/02/12/petrobras-tenta-incluir-mais-tres-pocos-na-licenca-do-bloco-59-na-foz-do-amazonas-mas-e-barrada-pelo-ibama/"
+  },
+  {
+   "dia": "2026-08-14",
+   "texto": "A Petrobras anuncia que encontrou hidrocarbonetos no Morpho, o primeiro resultado desse tipo na porção amapaense da Margem Equatorial. A viabilidade comercial ainda não foi avaliada.",
+   "fonte": "NSC Total",
+   "url": "https://www.nsctotal.com.br/economia/petrobras-faz-primeira-descoberta-de-petroleo-ou-gas-natural-na-foz-do-amazonas"
+  },
+  {
+   "dia": "2026-09-03",
+   "texto": "O Ibama assina a retificação da licença e autoriza os poços Manga, Crotalus e Morpho Extensão (PAD Morpho), além da conclusão do Morpho.",
+   "fonte": "Diário do Nordeste",
+   "url": "https://diariodonordeste.verdesmares.com.br/negocios/ibama-autoriza-petrobras-a-perfurar-mais-tres-pocos-na-margem-equatorial-1.3789673"
+  },
+  {
+   "dia": "2026-10-02",
+   "texto": "A Petrobras anuncia uma segunda descoberta de petróleo no Morpho, em formação mais profunda, após continuar a perfuração a pedido da ANP para avaliar intervalos mais fundos. Os dados dos reservatórios são mantidos em sigilo.",
+   "fonte": "Jornal Opção",
+   "url": "https://www.jornalopcao.com.br/ultimas-noticias/petrobras-anuncia-nova-descoberta-de-petroleo-em-aguas-ultraprofundas-na-foz-do-amazonas-874736/"
+  },
+  {
+   "dia": "2026-10",
+   "texto": "A imprensa informa a conclusão da perfuração do Morpho, com três intervalos com petróleo. O informe da ANP com posição em 31/10/2026 ainda lista o poço como em perfuração.",
+   "fonte": "CNN Brasil",
+   "url": "https://www.cnnbrasil.com.br/colunas/isadora-cohen/infra/petroleo-na-foz-do-amazonas-e-o-dilema-energetico-do-brasil-apos-a-cop31/"
+  },
+  {
+   "dia": "2026-12-01",
+   "texto": "O Ministério Público Federal recorre da sentença que extinguiu a ação sobre a perfuração no bloco FZA-M-59.",
+   "fonte": "ClimaInfo",
+   "url": "https://climainfo.org.br/2026/12/01/mpf-recorre-de-extincao-de-acao-contra-exploracao-de-petroleo-na-foz-do-amazonas/"
+  }
+ ],
+ "bacias": [
+  {
+   "nome": "Foz do Amazonas",
+   "uf": "AP/PA",
+   "texto": "Fronteira exploratória na costa do Amapá. Sem produção."
+  },
+  {
+   "nome": "Pará-Maranhão",
+   "uf": "PA/MA",
+   "texto": "Bacia no mar entre o Pará e o Maranhão. Sem produção."
+  },
+  {
+   "nome": "Barreirinhas",
+   "uf": "MA",
+   "texto": "Bacia no mar do Maranhão. Sem produção."
+  },
+  {
+   "nome": "Ceará",
+   "uf": "CE",
+   "texto": "Bacia no mar do Ceará. Sem produção."
+  },
+  {
+   "nome": "Potiguar",
+   "uf": "RN/CE",
+   "texto": "A única da Margem Equatorial com produção, em terra e no mar."
+  }
+ ]
+}

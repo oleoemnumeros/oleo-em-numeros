@@ -71,6 +71,18 @@ PALAVRAS_DO_SETOR = ["petroleo", "gas natural", "pre-sal", "pre sal", "poco", "p
                      "fpso", "plataforma", "barris", "boe", "bacia", "exploracao", "producao de oleo", "upstream",
                      "royalties", "e&p", "oleo e gas", "campo de", "campos de", "leilao de areas", "refino"]
 
+# Margem Equatorial: manchete que fala da região, do poço Morpho ou de licença do Ibama para petróleo
+MARGEM_TERMOS = ["margem equatorial", "foz do amazonas", "bacia da foz", "morpho", "bloco 59", "fza m 59"]
+MARGEM_COM_IBAMA = ["petrobras", "petroleo", "perfuracao", "licenca", "pocos", "poco", "sonda", "exploracao"]
+
+
+def da_margem(texto: str) -> bool:
+    n = _norm(texto)
+    if any(f" {t} " in n for t in MARGEM_TERMOS):
+        return True
+    return " ibama " in n and any(f" {t} " in n for t in MARGEM_COM_IBAMA) and (" margem " in n or " amapa " in n or " equatorial " in n)
+
+
 USER_AGENT = "OleoEmNumeros/1.0 (+https://oleoemnumeros.com.br)"
 
 
@@ -183,7 +195,8 @@ def marcar(item: dict, campos: list[dict]) -> dict:
     # manchete toda em maiúsculas (Petronotícias): compara sem diferenciar caixa
     fl = re.I if _caixa_alta(item["titulo"]) else 0
     empresas = [e for e, nomes in EMPRESAS.items() if any(_regex_nome(x, fl).search(texto) for x in nomes)]
-    do_setor = bool(empresas or any(f" {p} " in n for p in PALAVRAS_DO_SETOR) or _regex_nome("ANP").search(texto))
+    margem = da_margem(texto)
+    do_setor = bool(margem or empresas or any(f" {p} " in n for p in PALAVRAS_DO_SETOR) or _regex_nome("ANP").search(texto))
     achados = []
     for c in campos:
         nome_n = _norm(c["nome"]).strip()
@@ -194,7 +207,7 @@ def marcar(item: dict, campos: list[dict]) -> dict:
                 do_setor and c["nome"] in CAMPOS_FAMOSOS_NORMAIS and _regex_nome(c["nome"], fl).search(texto)):
             achados.append(c["slug"])
     relevante = bool(do_setor or achados)
-    return {**item, "empresas": empresas, "campos": sorted(set(achados)), "relevante": relevante}
+    return {**item, "empresas": empresas, "campos": sorted(set(achados)), "margem": margem, "relevante": relevante}
 
 
 CAMPOS_FAMOSOS_NORMAIS = set()

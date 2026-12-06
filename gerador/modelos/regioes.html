@@ -21,6 +21,6 @@
 </div>
 </section>
 <section class="miolo secao">
-<p class="nota">Veja também a produção por {% if tipo == 'estado' %}<a href="{{ u('bacias/') }}">bacia</a>{% else %}<a href="{{ u('estados/') }}">estado</a>{% endif %}, por <a href="{{ u('operadoras/') }}">empresa</a> e por <a href="{{ u('campos/') }}">campo</a>.</p>
+<p class="nota">Veja também a produção por {% if tipo == 'estado' %}<a href="{{ u('bacias/') }}">bacia</a>{% else %}<a href="{{ u('estados/') }}">estado</a>{% endif %}, por <a href="{{ u('operadoras/') }}">empresa</a> e por <a href="{{ u('campos/') }}">campo</a>.{% if tipo == 'bacia' %} Bacias de fronteira, como a Foz do Amazonas, ainda não produzem e não entram neste ranking: veja a página da <a href="{{ u('margem-equatorial/') }}">Margem Equatorial</a>.{% endif %}</p>
 </section>
 {% endblock %}

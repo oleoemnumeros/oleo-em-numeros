@@ -6,16 +6,21 @@ descobre o PDF mais recente, extrai o texto e mostra o que saiu, para o robô de
 do formato real.
 
 Uso:
+    python -m robo.margem                     # baixa o informe mais recente e grava dados/processados/margem.json
     python -m robo.precos --margem-informe    # diagnóstico, roda nas Actions (gov.br não abre fora delas)
 """
-import io
+import argparse
+import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urljoin
 
+from . import config
 from .baixar import _Links, _get, _sessao
+from .util import sem_acento
 
 PAGINA = "https://www.gov.br/anp/pt-br/centrais-de-conteudo/publicacoes/boletins-anp/informe-mensal-de-exploracao"
 MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
@@ -34,7 +39,7 @@ def informes() -> list[str]:
     p.feed(_get(_sessao(), PAGINA, tentativas=3).text)
     links = [re.sub(r"/@@download/file$", "", urljoin(PAGINA, h.strip())) for h in p.links]
     pdfs = sorted({u for u in links if "arquivos-informe-mensal-de-exploracao" in u and u.lower().split("?")[0].endswith(".pdf")}, key=_ordem)
-    return pdfs
+    return [u for u in pdfs if _ordem(u)[0]]     # os de nome sem ano (2024) ficam de fora
 
 
 def texto_pdf(conteudo: bytes) -> str:
@@ -72,3 +77,108 @@ def _diagnostico() -> None:
             n = len(re.findall(chave, txt))
             if n:
                 print(f"  [{chave}] aparece {n}x")
+
+
+# ---------------- leitura do informe ----------------
+
+BACIAS = ["Foz do Amazonas", "Pará-Maranhão", "Barreirinhas", "Ceará", "Potiguar", "Pernambuco-Paraíba", "Alagoas", "Sergipe",
+          "Camamu-Almada", "Camamu", "Almada", "Jequitinhonha", "Cumuruxatiba", "Mucuri", "Espírito Santo", "Campos", "Santos", "Pelotas",
+          "Amazonas", "Solimões", "Parnaíba", "Recôncavo", "Tucano", "Paraná", "São Francisco", "Parecis", "Araripe", "Rio do Peixe",
+          "Sergipe-Alagoas", "Jacuípe", "Tacutu", "Pará - Maranhão"]
+MARGEM_EQUATORIAL = {"Foz do Amazonas", "Pará-Maranhão", "Pará - Maranhão", "Barreirinhas", "Ceará", "Potiguar"}
+_BACIA = "|".join(re.escape(b) for b in sorted(BACIAS, key=len, reverse=True))
+_POCO = r"(?P<poco>\d-[A-Z0-9]+-[A-Z0-9-]+)"
+LINHA_DESCOBERTA = re.compile(rf"^{_POCO}\s+(?P<data>\d\d/\d\d/\d{{4}})\s+(?P<bloco>.+?)\s+(?P<bacia>{_BACIA})\s+(?P<operadora>.+?)\s+(?P<fluido>Petróleo|Gás[\w ]*|Óleo[\w ]*)\s*$")
+LINHA_PERFURACAO = re.compile(rf"^{_POCO}\s+(?P<inicio>\d\d/\d\d/\d{{4}})\s+(?:(?P<status>Em perfuração|\d\d/\d\d/\d{{4}}\*?)\s+)?(?P<bacia>{_BACIA})\s+(?P<operadora>.+?)\s*$")
+
+
+def _dia(br: str) -> str:
+    d, m, a = br.strip("*").split("/")
+    return f"{a}-{m}-{d}"
+
+
+def ler_informe(txt: str) -> dict:
+    """Texto do PDF -> poços com atividade no ano, notificações de descoberta e o resumo da Margem Equatorial."""
+    ref = re.search(r"(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) de (20\d\d)", txt)
+    corte = re.search(r"\((\d\d/\d\d/20\d\d)\)", txt)
+    secao = None
+    descobertas, pocos = [], []
+    for linha in (l.strip() for l in txt.splitlines()):
+        if linha.startswith("Poço ANP"):
+            secao = "descoberta" if "Data da Descoberta" in linha else "perfuracao" if "Início da perfuração" in linha else None
+            continue
+        if secao == "descoberta" and (m := LINHA_DESCOBERTA.match(linha)):
+            descobertas.append({"poco": m["poco"], "dia": _dia(m["data"]), "bloco": m["bloco"].strip(), "bacia": m["bacia"],
+                                "operadora": m["operadora"].strip(), "fluido": m["fluido"].strip(), "margem": m["bacia"] in MARGEM_EQUATORIAL})
+        elif secao == "perfuracao" and (m := LINHA_PERFURACAO.match(linha)):
+            st = m["status"] or ""
+            pocos.append({"poco": m["poco"], "inicio": _dia(m["inicio"]), "em_perfuracao": st == "Em perfuração",
+                          "conclusao": _dia(st) if st and st != "Em perfuração" else None, "bacia": m["bacia"],
+                          "operadora": m["operadora"].strip(), "margem": m["bacia"] in MARGEM_EQUATORIAL})
+    me = re.search(r"Margem Equatorial\s*:\s*(\d+)\s+blocos sob contrato.{0,200}?([\d.,]+)\s*mil\s*km.{0,200}?([\d.,]+)\s*%", txt, re.S)
+    mes = {"janeiro": 1, "fevereiro": 2, "março": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
+    return {"referencia": f"{ref[2]}-{mes[ref[1].lower()]:02d}" if ref else None, "posicao": _dia(corte[1]) if corte else None,
+            "pocos": pocos, "descobertas": descobertas,
+            "blocos_margem": ({"blocos": int(me[1]), "area_mil_km2": float(me[2].replace(",", ".")), "pct_area": float(me[3].replace(",", "."))} if me else None)}
+
+
+def cadastro_bacias(zip_path: Path) -> dict:
+    """Poços no mar das bacias da Margem no cadastro de poços da ANP (shapefile): quantos, o mais fundo e a maior lâmina d'água."""
+    from .mapa import _ler
+    r = _ler(zip_path)
+    cols = [f[0] for f in r.fields[1:]]
+    por = {}
+    for rec in r.iterRecords():
+        d = dict(zip(cols, rec))
+        bacia = str(d.get("BACIA") or "").strip()
+        if bacia not in MARGEM_EQUATORIAL or not str(d.get("TERRA_MAR") or "").upper().startswith("M"):
+            continue
+        b = por.setdefault(bacia.replace(" - ", "-"), {"pocos": 0, "exploratorios": 0, "maior_prof": None, "maior_lamina": 0.0, "ultimo_ano": None})
+        b["pocos"] += 1
+        b["exploratorios"] += int(str(d.get("TIPO") or "").lower().startswith("explor") or str(d.get("CATEGORIA") or "") in ("Pioneiro", "Extensão", "Pioneiro Adjacente", "Estratigráfico"))
+        try:
+            prof = float(d.get("PROF_SOND"))
+        except (TypeError, ValueError):
+            prof = 0
+        try:
+            lam = float(d.get("LAMINA_DAG"))
+        except (TypeError, ValueError):
+            lam = 0
+        b["maior_lamina"] = max(b["maior_lamina"], lam)
+        if prof and (b["maior_prof"] is None or prof > b["maior_prof"]["profundidade"]):
+            b["maior_prof"] = {"poco": str(d.get("POCO")).strip(), "operador": str(d.get("OPERADOR") or "").strip(), "profundidade": prof, "lamina": lam}
+        m = re.search(r"/(\d{4})", str(d.get("INICIO") or ""))
+        if m and (b["ultimo_ano"] is None or int(m[1]) > b["ultimo_ano"]):
+            b["ultimo_ano"] = int(m[1])
+    return por
+
+
+def processar(pdf: bytes | None, zip_pocos: Path | None, saida: Path | None = None) -> dict:
+    r = {"informe": ler_informe(texto_pdf(pdf)) if pdf else None,
+         "cadastro_2023": cadastro_bacias(zip_pocos) if zip_pocos and zip_pocos.exists() else None}
+    if saida:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    return r
+
+
+def main(argv=None) -> int:
+    argparse.ArgumentParser().parse_args(argv)
+    pdf, url = None, None
+    try:
+        url = informes()[-1]
+        pdf = _get(_sessao(), url, tentativas=3).content
+    except Exception as e:  # noqa: BLE001 - a página sai sem o painel da ANP
+        print(f"::warning::Informe de Exploração: {str(e)[:150]}")
+    r = processar(pdf, config.DADOS / "geo" / "pocos.zip", config.PROCESSADOS / "margem.json")
+    inf = r["informe"]
+    if inf:
+        inf["url"] = url
+        (config.PROCESSADOS / "margem.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        print(f"Margem Equatorial: informe de {inf['referencia']} (posição {inf['posicao']}), {len(inf['pocos'])} poços com atividade, "
+              f"{len(inf['descobertas'])} notificações de descoberta, {sum(p['margem'] for p in inf['pocos'])} poços da Margem")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -204,6 +204,9 @@ jobs:
       - name: Situação dos poços (ANP)
         run: python -m robo.situacao || echo "::warning::Download da situação dos poços falhou; a aba Poços sai sem essa seção."
 
+      - name: Margem Equatorial (ANP)
+        run: python -m robo.margem || echo "::warning::Informe de Exploração da ANP falhou; a página da Margem Equatorial sai sem o painel da ANP."
+
       - name: Recupera as semanas de preços
         uses: actions/cache/restore@v4
         with:

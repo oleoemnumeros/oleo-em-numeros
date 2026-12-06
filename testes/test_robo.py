@@ -1582,3 +1582,82 @@ def test_refinaria_parada_ha_mais_de_12_meses_ainda_gera_pagina(base, tmp_path):
     from gerador.refino import preparar
     import inspect
     assert "pct_pais=None" in inspect.getsource(preparar)
+
+
+# ---------------- Margem Equatorial ----------------
+
+INFORME_TXT = """Informe Mensal de Exploração - Outubro de 2026
+Posição em (31/10/2026)
+Notificações de Descoberta
+Poço ANP Data da Descoberta Bloco Bacia Operadora Fluido
+1-BRSA-1405-APS 27/10/2026 FZA-M-59 Foz do Amazonas Petrobras Petróleo
+1-BP-14-SPS 11/10/2026 TUPINAMBÁ Santos BP Petróleo
+1-ENV-60D-AM 13/08/2026 AM-T-85 Amazonas Eneva Gás
+Poços em atividade
+Poço ANP Início da perfuração Fim da perfuração Bacia Operadora
+9-BRSA-1406D-RJS 31/10/2026 Em perfuração Campos Petrobras
+1-BP-14-SPS 08/09/2026 Em perfuração Santos BP Energy
+1-ENV-61D-AM 25/08/2026 18/09/2026 Amazonas Eneva
+1-NION-1D-RN 14/08/2026 Em perfuração Potiguar Níon Energia
+1-BRSA-1405-APS 20/10/2025 Em perfuração Foz do Amazonas Petrobras
+1-BRSA-1404-DC 23/09/2025 04/05/2026* Campos Petrobras
+Margem Equatorial : 51 blocos sob contrato, 36,1 mil km² de área contratada, representando 4,08% da área contratada no país
+"""
+
+
+def test_informe_da_anp_separa_descobertas_e_pocos_da_margem_equatorial():
+    from robo.margem import ler_informe
+    r = ler_informe(INFORME_TXT)
+    assert r["referencia"] == "2026-10" and r["posicao"] == "2026-10-31"
+    assert len(r["descobertas"]) == 3 and [d["poco"] for d in r["descobertas"] if d["margem"]] == ["1-BRSA-1405-APS"]
+    assert next(d for d in r["descobertas"] if d["poco"] == "1-ENV-60D-AM")["fluido"] == "Gás"
+    perf = {p["poco"]: p for p in r["pocos"]}
+    assert len(r["pocos"]) == 6
+    assert perf["1-BRSA-1405-APS"]["margem"] and perf["1-BRSA-1405-APS"]["em_perfuracao"] and perf["1-BRSA-1405-APS"]["inicio"] == "2025-10-20"
+    assert perf["1-NION-1D-RN"]["margem"]          # Potiguar também é Margem Equatorial
+    assert not perf["9-BRSA-1406D-RJS"]["margem"] and not perf["1-BP-14-SPS"]["margem"]
+    assert perf["1-ENV-61D-AM"]["conclusao"] == "2026-09-18" and not perf["1-ENV-61D-AM"]["em_perfuracao"]
+    assert perf["1-BRSA-1404-DC"]["conclusao"] == "2026-05-04"
+    assert r["blocos_margem"] == {"blocos": 51, "area_mil_km2": 36.1, "pct_area": 4.08}
+
+
+def test_noticia_da_margem_equatorial_entra_no_filtro_e_noticia_alheia_nao():
+    from robo.noticias import da_margem, marcar
+    assert da_margem("Ibama nega licença da Petrobras para perfurar na Foz do Amazonas")
+    assert da_margem("Petrobras confirma petróleo no poço Morpho")
+    assert not da_margem("Ibama multa madeireira no Pará")
+    assert marcar({"titulo": "Margem Equatorial volta ao centro do debate", "link": "x"}, [])["relevante"]
+
+
+def test_pagina_da_margem_equatorial(base, tmp_path):
+    import json
+    from robo.executar import _leve
+    from robo.situacao import processar as proc_sit
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "agregados.json").write_text(json.dumps(_leve(agregar(base)), ensure_ascii=False, default=str), "utf-8")
+    from robo.margem import ler_informe
+    inf = ler_informe(INFORME_TXT)
+    inf["url"] = "https://exemplo/informe.pdf"
+    (proc / "margem.json").write_text(json.dumps({"informe": inf, "cadastro_2023": {
+        "Foz do Amazonas": {"pocos": 95, "exploratorios": 95, "maior_prof": {"poco": "1-X-1-APS", "operador": "BP", "profundidade": 5500.0, "lamina": 2000.0},
+                            "maior_lamina": 2800.0, "ultimo_ano": 2013}}}), "utf-8")
+    (proc / "noticias.json").write_text(json.dumps([
+        {"titulo": "Petrobras confirma petróleo no poço Morpho", "link": "https://n/1", "fonte": "Eixos", "data": "2026-11-20T12:00:00+00:00",
+         "empresas": [], "campos": [], "margem": True},
+        {"titulo": "Outra notícia do setor", "link": "https://n/2", "fonte": "Eixos", "data": "2026-11-21T12:00:00+00:00", "empresas": [], "campos": [], "margem": False}]), "utf-8")
+    cab = "Nome_poço_anp,Campo,Bacia,Operador_atual,Ambiente,Estado,Data_de_referência_situação,Data_atualização_da_situação,Situação_do_poço"
+    linhas = ["1-A-1-APS,,Foz do Amazonas,PETROBRAS,MAR,AMAPÁ,01/01/2020,12/11/2026,ABANDONADO PERMANENTEMENTE",
+              "1-A-2-RNS,X,Potiguar,PETROBRAS,MAR,RIO GRANDE DO NORTE,01/01/2020,12/11/2026,PRODUZINDO"]
+    csv = tmp_path / "s.csv"
+    csv.write_text("﻿" + "\n".join([cab] + linhas) + "\n", "utf-8")
+    sit = proc_sit(csv, proc / "situacao.json")
+    assert sit["bacias_mar"]["Foz do Amazonas"]["total"] == 1 and sit["bacias_mar"]["Potiguar"]["grupos"]["Produzindo"] == 1
+    gerar(proc, tmp_path / "s", limpos=True)
+    h = (tmp_path / "s" / "margem-equatorial" / "index.html").read_text("utf-8")
+    assert "Produção na Foz do Amazonas: zero" in h and "7.081" in h and "2.886" in h and "segunda descoberta" in h
+    assert "1-BRSA-1405-APS" in h and "Em perfuração" in h and "Manga" in h and "03/09/2026" in h
+    assert "Petrobras confirma petróleo no poço Morpho" in h and "Outra notícia do setor" not in h
+    assert "36,1" in h and "5.500" in h
+    assert "margem-equatorial/" in (tmp_path / "s" / "sitemap.xml").read_text("utf-8")
+    assert "margem-equatorial" in (tmp_path / "s" / "llms.txt").read_text("utf-8")

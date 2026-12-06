@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kpi, lista_noticias %}
+{% block conteudo %}
+{% set m = ctx.manual %}{% set p = ctx.painel %}{% set mo = m.morpho %}
+<section class="miolo cabeca">
+<nav class="trilha" aria-label="Você está em"><a href="{{ u('bacias/') }}">Bacias</a><span aria-hidden="true"> / </span><span aria-current="page">Margem Equatorial</span></nav>
+<h1>Margem Equatorial: poços, profundidade e licenças</h1>
+<p class="sub">Onde a Petrobras perfura na Foz do Amazonas, quão fundo é o poço Morpho, o que a ANP e o Ibama já decidiram e quais bacias da região já produziram petróleo. Dados oficiais da ANP e notícias públicas, com a fonte de cada informação. Página revisada em {{ ctx.revisado }}.</p>
+</section>
+
+<section class="miolo secao">
+<div class="cartao"><p><strong>Produção na Foz do Amazonas: zero.</strong> {{ m.aviso_producao }}</p></div>
+</section>
+
+{% if p %}
+<section class="miolo secao" id="situacao-anp">
+<h2>Situação segundo a ANP</h2>
+<p class="sub">Informe Mensal de Exploração{% if p.referencia %} de {{ p.referencia[5:] ~ '/' ~ p.referencia[:4] }}{% endif %}, com posição em {{ p.posicao or '—' }}. O informe lista os poços exploratórios com atividade no ano e as notificações de descoberta.</p>
+<div class="kpis kpis-6">
+{{ kpi('Poços da Margem em perfuração', fmt(p.perfurando), 'na posição do informe', principal=True) }}
+{{ kpi('Descobertas notificadas na Margem', fmt(p.descobertas|length), 'no ano') }}
+{{ kpi('Poços em perfuração no Brasil', fmt(p.perfurando_brasil), 'no informe') }}
+{% if p.blocos %}{{ kpi('Blocos sob contrato na Margem', fmt(p.blocos.blocos), 'blocos') }}
+{{ kpi('Área contratada', fmt(p.blocos.area_mil_km2, 1), 'mil km²') }}
+{{ kpi('Participação na área contratada do país', fmt(p.blocos.pct_area, 2) ~ '%', '') }}{% endif %}
+</div>
+{% if p.pocos %}
+<h3>Poços da Margem Equatorial no informe</h3>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Poço (nome ANP)</th><th>Bacia</th><th>Operadora</th><th>Início</th><th>Situação</th></tr></thead>
+<tbody>
+{% for x in p.pocos %}<tr><td>{{ x.poco }}{% if x.nome %} <span class="nota">({{ x.nome }})</span>{% endif %}</td><td>{{ x.bacia }}</td><td>{{ x.operadora }}</td><td>{{ x.inicio_br }}</td><td>{% if x.em_perfuracao %}Em perfuração{% elif x.conclusao_br %}Concluído em {{ x.conclusao_br }}{% else %}—{% endif %}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+{% endif %}
+{% if p.descobertas %}
+<h3>Notificações de descoberta na Margem</h3>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Poço</th><th>Data</th><th>Bloco</th><th>Bacia</th><th>Operadora</th><th>Fluido</th></tr></thead>
+<tbody>
+{% for d in p.descobertas %}<tr><td>{{ d.poco }}{% if d.nome %} <span class="nota">({{ d.nome }})</span>{% endif %}</td><td>{{ d.dia_br }}</td><td>{{ d.bloco }}</td><td>{{ d.bacia }}</td><td>{{ d.operadora }}</td><td>{{ d.fluido }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+{% endif %}
+<p class="nota">Fonte: <a href="{{ p.url or 'https://www.gov.br/anp/pt-br/centrais-de-conteudo/publicacoes/boletins-anp/informe-mensal-de-exploracao' }}" target="_blank" rel="noopener">ANP, Informe Mensal de Exploração<span class="sr"> (abre em nova aba)</span></a>. Notificação de descoberta é o aviso da operadora à ANP de que encontrou hidrocarbonetos; não significa que a acumulação seja comercial.</p>
+</section>
+{% endif %}
+
+<section class="miolo secao" id="morpho">
+<h2>Poço Morpho (bloco FZA-M-59)</h2>
+<div class="kpis kpis-6">
+{{ kpi('Profundidade total', fmt(mo.profundidade_total_m), 'metros', principal=True) }}
+{{ kpi('Lâmina d’água', fmt(mo.lamina_dagua_m), 'metros') }}
+{{ kpi('Distância da costa', fmt(mo.distancia_costa_km), 'km') }}
+</div>
+<p>O Morpho (nome ANP {{ mo.poco_anp }}) fica na bacia {{ mo.bacia }}, no litoral do Amapá, e é operado pela {{ mo.operadora }}. A perfuração começou em {{ dia(mo.inicio) }}, com a sonda {{ mo.sonda }}. {{ mo.nota_profundidade }} Lâmina d’água é a distância do fundo do mar até a superfície.</p>
+<p class="nota">Fontes: {% for f in mo.fontes %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.titulo }}<span class="sr"> (abre em nova aba)</span></a>{{ '; ' if not loop.last }}{% endfor %}.</p>
+<h3>Poços autorizados em seguida</h3>
+<p>{{ m.proximos_pocos.texto }}</p>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Poço</th><th>Janela prevista no cronograma</th></tr></thead>
+<tbody>
+{% for x in m.proximos_pocos.pocos %}<tr><td>{{ x.nome }}</td><td>{{ x.janela }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">{{ m.proximos_pocos.nota }} Fontes: {% for f in m.proximos_pocos.fontes %}<a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.titulo }}<span class="sr"> (abre em nova aba)</span></a>{{ '; ' if not loop.last }}{% endfor %}.</p>
+</section>
+
+<section class="miolo secao" id="linha-do-tempo">
+<h2>Linha do tempo: licenças e decisões</h2>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Data</th><th>O que aconteceu</th><th>Fonte</th></tr></thead>
+<tbody>
+{% for t in ctx.tempo %}<tr><td>{{ t.rotulo }}</td><td>{{ t.texto }}</td><td><a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.fonte }}<span class="sr"> (abre em nova aba)</span></a></td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">Linha do tempo escrita à mão a partir das fontes ao lado de cada item, sem opinião sobre o debate ambiental. Revisada em {{ ctx.revisado }}.</p>
+</section>
+
+<section class="miolo secao" id="bacias-da-margem">
+<h2>As cinco bacias da Margem Equatorial</h2>
+<p class="sub">Poços no mar de cada bacia no cadastro da ANP{% if ctx.sit_atualizado %} (posição de {{ ctx.sit_atualizado }}){% endif %}. Só a Bacia Potiguar tem poços produzindo.</p>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Bacia</th><th>Estados</th><th class="n">Poços no mar</th><th class="n">Produzindo</th><th class="n">Maior profundidade (m)</th><th class="n">Maior lâmina d’água (m)</th></tr></thead>
+<tbody>
+{% for b in ctx.bacias %}<tr><th scope="row">{{ b.nome }}</th><td>{{ b.uf }}</td><td class="n">{{ fmt(b.pocos_mar) if b.pocos_mar is not none else '—' }}</td><td class="n"><strong>{{ fmt(b.produzindo) if b.pocos_mar is not none else '—' }}</strong></td><td class="n">{{ fmt(b.maior_prof.profundidade) if b.maior_prof else '—' }}</td><td class="n">{{ fmt(b.maior_lamina) if b.maior_lamina else '—' }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">Fonte: ANP, cadastro de poços (situação atual e shapefile de poços de 2023, que traz profundidade e lâmina d’água até aquela data; poços mais recentes, como o Morpho, aparecem no informe acima). <a href="{{ u('pocos/') }}#situacao-pocos">Situação dos poços no Brasil</a>.</p>
+</section>
+
+{% if ctx.noticias %}
+<section class="miolo secao" id="noticias-margem">
+<h2>Notícias sobre a Margem Equatorial</h2>
+<p class="sub">Manchetes coletadas automaticamente que citam Margem Equatorial, Foz do Amazonas, Morpho ou licença do Ibama para petróleo.</p>
+<div class="cartao">{{ lista_noticias(ctx.noticias, u) }}</div>
+</section>
+{% endif %}
+{% endblock %}
