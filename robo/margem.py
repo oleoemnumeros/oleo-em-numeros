@@ -211,7 +211,7 @@ def diagnostico_blocos():
         p = _Links()
         p.feed(_get(s, PAGINA_GEO, tentativas=3).text)
         zips = [re.sub(r"/@@download/file$", "", urljoin(PAGINA_GEO, h.strip())) for h in p.links]
-        alvo = next(u for u in zips if re.search(r"blocos?-exploratorios?-sob-contrato.*\.zip", unquote(u), re.I))
+        alvo = next(u for u in zips if re.search(r"blocos-exploratorios\.zip$", unquote(u), re.I))
         print("\nBaixando", alvo)
         arq = Path(tempfile.mkdtemp()) / "blocos.zip"
         arq.write_bytes(_get(s, alvo, tentativas=3).content)
