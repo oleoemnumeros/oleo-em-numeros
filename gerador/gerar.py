@@ -837,7 +837,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     shutil.copy(AQUI / "estatico" / "familia-busca.js", saida / "familia-busca.js")
     (saida / "busca-geral.json").write_text(json.dumps(busca, ensure_ascii=False, separators=(",", ":")), "utf-8")
     shutil.copy(AQUI / "estatico" / "og.png", saida / "og.png")
-    if M:
+    if M or (ctx_margem and ctx_margem.get("mapa")):
         shutil.copytree(AQUI / "estatico" / "leaflet", saida / "leaflet")
     (saida / "icone.svg").write_text(ICONE, "utf-8")
     data = datetime.fromisoformat(ag["gerado_em"]).date().isoformat()

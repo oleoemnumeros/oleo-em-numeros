@@ -6,6 +6,8 @@ from robo.util import MESES
 
 from .semanal import dia
 
+PALETA = ["#0F4C5C", "#E36414", "#7B2CBF", "#2A9D8F", "#D62828", "#C9A227", "#457B9D", "#8D6B3F", "#6A994E"]
+CINZA = "#8A9099"
 BACIAS = ["Foz do Amazonas", "Pará-Maranhão", "Barreirinhas", "Ceará", "Potiguar"]
 
 
@@ -19,6 +21,26 @@ def rotulo_data(iso: str) -> str:
 
 def noticias_da_margem(noticias: list[dict], limite: int = 12) -> list[dict]:
     return [n for n in noticias if n.get("margem")][:limite]
+
+
+def blocos_do_mapa(blocos: list[dict] | None) -> dict | None:
+    """Cor por operadora (as maiores têm cor própria, as demais ficam em cinza) e o resumo por operadora."""
+    if not blocos:
+        return None
+    por: dict[str, dict] = {}
+    for b in blocos:
+        o = por.setdefault(b["op"], {"op": b["op"], "blocos": 0, "area": 0.0, "bacias": set()})
+        o["blocos"] += 1
+        o["area"] += b.get("area") or 0
+        o["bacias"].add(b["bacia"])
+    ordem = sorted(por.values(), key=lambda o: (-o["blocos"], -o["area"], o["op"]))
+    for i, o in enumerate(ordem):
+        o["cor"] = PALETA[i] if i < len(PALETA) else CINZA
+        o["bacias"] = ", ".join(sorted(o["bacias"]))
+    cor = {o["op"]: o["cor"] for o in ordem}
+    dados = [{"b": b["b"], "bacia": b["bacia"], "op": b["op"], "c": cor[b["op"]], "rodada": b["rodada"], "area": b["area"],
+              "ass": b["assinatura"][:4] if b.get("assinatura") else None, "d": b["descobertas"], "r": b["r"]} for b in blocos]
+    return {"operadoras": ordem, "blocos": dados, "n": len(blocos), "area": sum(o["area"] for o in ordem)}
 
 
 def contexto(dados: Path, manual: Path, sit: dict | None, noticias: list[dict]) -> dict | None:
@@ -49,6 +71,7 @@ def contexto(dados: Path, manual: Path, sit: dict | None, noticias: list[dict]) 
         bacias.append({**b, "pocos_mar": s.get("total"), "produzindo": (s.get("grupos") or {}).get("Produzindo", 0),
                        "exploratorios": c.get("exploratorios"), "maior_prof": c.get("maior_prof"), "maior_lamina": c.get("maior_lamina"),
                        "ultimo_ano": c.get("ultimo_ano")})
+    mapa = blocos_do_mapa(auto.get("blocos"))
     tempo = [{**t, "rotulo": rotulo_data(t["dia"])} for t in reversed(m["linha_do_tempo"])]
-    return {"manual": m, "painel": painel, "bacias": bacias, "tempo": tempo, "revisado": dia(m["revisado"]),
+    return {"manual": m, "painel": painel, "mapa": mapa, "bacias": bacias, "tempo": tempo, "revisado": dia(m["revisado"]),
             "noticias": noticias_da_margem(noticias), "sit_atualizado": dia(sit["atualizado"]) if sit and sit.get("atualizado") else None}

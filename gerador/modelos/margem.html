@@ -85,6 +85,69 @@
 <p class="nota">Linha do tempo escrita à mão a partir das fontes ao lado de cada item, sem opinião sobre o debate ambiental. Revisada em {{ ctx.revisado }}.</p>
 </section>
 
+{% if ctx.mapa %}
+<section class="miolo secao" id="mapa-blocos">
+<h2>Mapa dos blocos e das operadoras</h2>
+<p class="sub">{{ fmt(ctx.mapa.n) }} blocos exploratórios no mar das bacias da Margem Equatorial, pintados por operadora. Clique num bloco para ver bacia, rodada de licitação, ano de assinatura e área.</p>
+<noscript><p class="nota">O mapa precisa de JavaScript. A tabela abaixo traz as mesmas informações.</p></noscript>
+<div id="mapa-blocos-area" role="region" aria-label="Mapa dos blocos exploratórios da Margem Equatorial"></div>
+<ul class="legenda-mapa">
+{% for o in ctx.mapa.operadoras %}<li><span class="amostra" style="background: {{ o.cor }}55; border-color: {{ o.cor }}"></span>{{ o.op }}</li>
+{% endfor %}</ul>
+<h3>Quem opera cada bloco</h3>
+<div class="cartao"><div class="tabela">
+<table>
+<thead><tr><th>Operadora</th><th class="n">Blocos</th><th class="n">Área (km²)</th><th>Bacias</th></tr></thead>
+<tbody>
+{% for o in ctx.mapa.operadoras %}<tr><th scope="row"><span class="amostra" style="background: {{ o.cor }}55; border-color: {{ o.cor }}"></span> {{ o.op }}</th><td class="n"><strong>{{ fmt(o.blocos) }}</strong></td><td class="n">{{ fmt(o.area) }}</td><td>{{ o.bacias }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="nota">Fonte: <a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-georreferenciados-das-bacias-sedimentares-brasileiras" target="_blank" rel="noopener">ANP, dados georreferenciados (blocos exploratórios)<span class="sr"> (abre em nova aba)</span></a>. O arquivo informa a <strong>operadora</strong> de cada bloco; as outras empresas sócias dos consórcios não aparecem nele. O mapa mostra só blocos no mar (a Bacia Potiguar tem outros em terra) e traz {{ fmt(ctx.mapa.n) }} blocos, enquanto o informe da ANP acima conta {% if p and p.blocos %}{{ fmt(p.blocos.blocos) }}{% else %}outro número de{% endif %} blocos sob contrato na Margem; não conseguimos identificar a causa da diferença nos arquivos públicos. O bloco FZA-M-59, onde fica o Morpho, é da Petrobras.</p>
+<link rel="stylesheet" href="{{ raiz }}leaflet/leaflet.css?v=1.9.4">
+<script type="application/json" id="dados-blocos">{{ ctx.mapa.blocos|tojson }}</script>
+<script src="{{ raiz }}leaflet/leaflet.js?v=1.9.4"></script>
+<script>
+(function () {
+  "use strict";
+  var el = document.getElementById("mapa-blocos-area");
+  if (!el || !window.L) { return; }
+  var blocos = JSON.parse(document.getElementById("dados-blocos").textContent);
+  var mapa = L.map(el, {preferCanvas: true, zoomControl: false, minZoom: 3, maxZoom: 10, zoomSnap: 0.5, scrollWheelZoom: false});
+  L.control.zoom({zoomInTitle: "Ampliar", zoomOutTitle: "Reduzir"}).addTo(mapa);
+  mapa.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(mapa);
+  function linha(dl, rotulo, valor) {
+    var dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = rotulo; dd.textContent = valor; dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function popup(b) {
+    var d = document.createElement("div"), t = document.createElement("strong"), o = document.createElement("span"), dl = document.createElement("dl");
+    d.className = "pop"; t.textContent = "Bloco " + b.b; o.textContent = "Operadora: " + b.op;
+    linha(dl, "Bacia", b.bacia); linha(dl, "Rodada", b.rodada || "—"); linha(dl, "Assinatura do contrato", b.ass || "—");
+    linha(dl, "Área", b.area ? Math.round(b.area).toLocaleString("pt-BR") + " km²" : "—");
+    if (b.d) { linha(dl, "Notificações de descoberta", String(b.d)); }
+    d.appendChild(t); d.appendChild(o); d.appendChild(dl);
+    if (b.b === "FZA-M-59") { var m = document.createElement("span"); m.textContent = "Bloco do poço Morpho."; d.appendChild(m); }
+    return d;
+  }
+  var grupo = L.featureGroup().addTo(mapa);
+  blocos.forEach(function (b) {
+    var morpho = b.b === "FZA-M-59";
+    var l = L.polygon(b.r.map(function (anel) { return anel.map(function (q) { return [q[1], q[0]]; }); }),
+      {color: morpho ? "#14161A" : b.c, weight: morpho ? 3 : 1.4, fillColor: b.c, fillOpacity: morpho ? 0.6 : 0.4});
+    l.bindPopup(function () { return popup(b); });
+    l.bindTooltip(b.b, {sticky: true});
+    l.addTo(grupo);
+  });
+  mapa.fitBounds(grupo.getBounds(), {padding: [20, 20]});
+})();
+</script>
+</section>
+{% endif %}
+
 <section class="miolo secao" id="bacias-da-margem">
 <h2>As cinco bacias da Margem Equatorial</h2>
 <p class="sub">Poços no mar de cada bacia no cadastro da ANP{% if ctx.sit_atualizado %} (posição de {{ ctx.sit_atualizado }}){% endif %}. Só a Bacia Potiguar tem poços produzindo.</p>

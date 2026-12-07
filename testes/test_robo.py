@@ -1623,6 +1623,19 @@ def test_informe_da_anp_separa_descobertas_e_pocos_da_margem_equatorial():
     assert r["blocos_margem"] == {"blocos": 51, "area_mil_km2": 36.1, "pct_area": 4.08}
 
 
+def test_blocos_da_margem_tem_operadora_curta_e_cor_por_operadora():
+    from gerador.margem import blocos_do_mapa
+    from robo.margem import operadora_curta
+    assert operadora_curta("Petróleo Brasileiro S.A.") == "Petrobras"
+    assert operadora_curta("Enauta Energia S.A.") == "Enauta Energia" and operadora_curta("Murphy Brasil Exploração Ltda.") == "Murphy Brasil Exploração"
+    b = [{"b": f"X-{i}", "bacia": "Foz do Amazonas", "op": op, "rodada": "R", "assinatura": "2013-08-06", "area": 100.0, "descobertas": 0, "r": []}
+         for i, op in enumerate(["Petrobras", "Petrobras", "Shell", "Chariot"])]
+    m = blocos_do_mapa(b)
+    assert m["operadoras"][0]["op"] == "Petrobras" and m["operadoras"][0]["blocos"] == 2 and m["n"] == 4 and m["area"] == 400.0
+    assert len({o["cor"] for o in m["operadoras"]}) == 3
+    assert blocos_do_mapa(None) is None
+
+
 def test_noticia_da_margem_equatorial_entra_no_filtro_e_noticia_alheia_nao():
     from robo.noticias import da_margem, marcar
     assert da_margem("Ibama nega licença da Petrobras para perfurar na Foz do Amazonas")
@@ -1644,6 +1657,15 @@ def test_pagina_da_margem_equatorial(base, tmp_path):
     (proc / "margem.json").write_text(json.dumps({"informe": inf, "cadastro_2023": {
         "Foz do Amazonas": {"pocos": 95, "exploratorios": 95, "maior_prof": {"poco": "1-X-1-APS", "operador": "BP", "profundidade": 5500.0, "lamina": 2000.0},
                             "maior_lamina": 2800.0, "ultimo_ano": 2013}}}), "utf-8")
+    arq = json.loads((proc / "margem.json").read_text("utf-8"))
+    arq["blocos"] = [
+        {"b": "FZA-M-59", "bacia": "Foz do Amazonas", "op": "Petrobras", "rodada": "Rodada 11", "assinatura": "2013-08-06", "area": 766.0,
+         "descobertas": 3, "r": [[[-49.9, 4.1], [-49.6, 4.1], [-49.6, 4.4], [-49.9, 4.4]]]},
+        {"b": "BAR-M-298", "bacia": "Barreirinhas", "op": "Shell Brasil Petróleo", "rodada": "Rodada 15", "assinatura": "2018-09-28", "area": 700.0,
+         "descobertas": 0, "r": [[[-42.9, -1.1], [-42.5, -1.1], [-42.5, -0.8], [-42.9, -0.8]]]},
+        {"b": "BAR-M-300", "bacia": "Barreirinhas", "op": "Shell Brasil Petróleo", "rodada": "Rodada 15", "assinatura": "2018-09-28", "area": 650.0,
+         "descobertas": 0, "r": [[[-42.4, -1.1], [-42.0, -1.1], [-42.0, -0.8], [-42.4, -0.8]]]}]
+    (proc / "margem.json").write_text(json.dumps(arq), "utf-8")
     (proc / "noticias.json").write_text(json.dumps([
         {"titulo": "Petrobras confirma petróleo no poço Morpho", "link": "https://n/1", "fonte": "Eixos", "data": "2026-11-20T12:00:00+00:00",
          "empresas": [], "campos": [], "margem": True},
@@ -1661,5 +1683,7 @@ def test_pagina_da_margem_equatorial(base, tmp_path):
     assert "1-BRSA-1405-APS" in h and "Em perfuração" in h and "Manga" in h and "03/09/2026" in h
     assert "Petrobras confirma petróleo no poço Morpho" in h and "Outra notícia do setor" not in h
     assert "36,1" in h and "5.500" in h
+    assert 'id="mapa-blocos"' in h and "Mapa dos blocos e das operadoras" in h and "FZA-M-59" in h and "Shell Brasil Petróleo" in h
+    assert "operadora" in h and "não aparecem nele" in h
     assert "margem-equatorial/" in (tmp_path / "s" / "sitemap.xml").read_text("utf-8")
     assert "margem-equatorial" in (tmp_path / "s" / "llms.txt").read_text("utf-8")
