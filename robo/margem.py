@@ -184,3 +184,46 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# ---------------- blocos sob contrato (diagnóstico) ----------------
+
+PAGINA_GEO = "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-georreferenciados-das-bacias-sedimentares-brasileiras"
+PAGINA_CONTRATOS = "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/gestao-contratos-exploracao-producao-dados-e-p"
+
+
+def diagnostico_blocos():
+    """Lista os arquivos de blocos da ANP e mostra os campos do shapefile de blocos sob contrato."""
+    import traceback
+    s = _sessao()
+    for nome, pagina in (("georreferenciados", PAGINA_GEO), ("gestão de contratos", PAGINA_CONTRATOS)):
+        try:
+            p = _Links()
+            p.feed(_get(s, pagina, tentativas=3).text)
+            links = sorted({re.sub(r"/@@download/file$", "", urljoin(pagina, h.strip())) for h in p.links})
+            print(f"\n== {nome}: {len(links)} links; os de blocos/zip/csv:")
+            for u in links:
+                if re.search(r"bloco|concession|operadora|\.zip|\.csv", unquote(u), re.I) and "metadado" not in u.lower():
+                    print("  ", u)
+        except Exception:  # noqa: BLE001
+            print(f"erro em {pagina}:\n{traceback.format_exc()}")
+    try:
+        p = _Links()
+        p.feed(_get(s, PAGINA_GEO, tentativas=3).text)
+        zips = [re.sub(r"/@@download/file$", "", urljoin(PAGINA_GEO, h.strip())) for h in p.links]
+        alvo = next(u for u in zips if re.search(r"blocos?-exploratorios?-sob-contrato.*\.zip", unquote(u), re.I))
+        print("\nBaixando", alvo)
+        arq = Path(tempfile.mkdtemp()) / "blocos.zip"
+        arq.write_bytes(_get(s, alvo, tentativas=3).content)
+        from .mapa import _ler
+        r = _ler(arq)
+        cols = [f[0] for f in r.fields[1:]]
+        print("campos:", cols, "| registros:", len(r), "| tipo:", r.shapeTypeName)
+        for i, rec in enumerate(r.iterRecords()):
+            d = dict(zip(cols, rec))
+            if i < 3 or "FOZ" in str(d).upper():
+                print(d)
+            if i > 4000:
+                break
+    except Exception:  # noqa: BLE001
+        print("erro no shapefile:\n" + traceback.format_exc())
