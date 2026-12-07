@@ -155,9 +155,10 @@ def cadastro_bacias(zip_path: Path) -> dict:
     return por
 
 
-def processar(pdf: bytes | None, zip_pocos: Path | None, saida: Path | None = None) -> dict:
+def processar(pdf: bytes | None, zip_pocos: Path | None, saida: Path | None = None, zip_blocos: Path | None = None) -> dict:
     r = {"informe": ler_informe(texto_pdf(pdf)) if pdf else None,
-         "cadastro_2023": cadastro_bacias(zip_pocos) if zip_pocos and zip_pocos.exists() else None}
+         "cadastro_2023": cadastro_bacias(zip_pocos) if zip_pocos and zip_pocos.exists() else None,
+         "blocos": blocos(zip_blocos) if zip_blocos and zip_blocos.exists() else None}
     if saida:
         saida.parent.mkdir(parents=True, exist_ok=True)
         saida.write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), "utf-8")
@@ -172,7 +173,12 @@ def main(argv=None) -> int:
         pdf = _get(_sessao(), url, tentativas=3).content
     except Exception as e:  # noqa: BLE001 - a página sai sem o painel da ANP
         print(f"::warning::Informe de Exploração: {str(e)[:150]}")
-    r = processar(pdf, config.DADOS / "geo" / "pocos.zip", config.PROCESSADOS / "margem.json")
+    zip_blocos = None
+    try:
+        zip_blocos = baixar_blocos()
+    except Exception as e:  # noqa: BLE001 - a página sai sem o mapa dos blocos
+        print(f"::warning::Blocos exploratórios da ANP: {str(e)[:150]}")
+    r = processar(pdf, config.DADOS / "geo" / "pocos.zip", config.PROCESSADOS / "margem.json", zip_blocos)
     inf = r["informe"]
     if inf:
         inf["url"] = url
@@ -186,11 +192,74 @@ if __name__ == "__main__":
     sys.exit(main())
 
 
-# ---------------- blocos sob contrato (diagnóstico) ----------------
+# ---------------- blocos sob contrato ----------------
+
+SUFIXOS = re.compile(r"\s+(ltda\.?|s\.?\s?a\.?|s/a|do brasil)\s*$", re.I)
+
+
+def operadora_curta(nome: str) -> str:
+    """'Petróleo Brasileiro S.A.' -> 'Petrobras'; tira Ltda., S.A. e afins do fim do nome."""
+    n = str(nome or "").strip()
+    if sem_acento(n).casefold().startswith("petroleo brasileiro"):
+        return "Petrobras"
+    for _ in range(3):
+        n = SUFIXOS.sub("", n).strip(" ,")
+    return n or "Não informada"
+
+
+def blocos(zip_path: Path) -> list[dict]:
+    """Blocos exploratórios sob contrato das bacias da Margem Equatorial (shapefile da ANP): limites simplificados e operadora."""
+    from .mapa import _anel, _area, _ler
+    r = _ler(zip_path)
+    cols = [f[0] for f in r.fields[1:]]
+    saida, contagem = [], {}
+    for sh, rec in zip(r.iterShapes(), r.iterRecords()):
+        d = dict(zip(cols, rec))
+        bacia = str(d.get("NOM_BACIA") or "").strip().replace(" - ", "-")
+        if bacia not in MARGEM_EQUATORIAL and bacia.replace("-", " - ") not in MARGEM_EQUATORIAL:
+            continue
+        amb = str(d.get("AMBIENTE") or "").strip().upper()[:1]
+        contagem[(bacia, amb)] = contagem.get((bacia, amb), 0) + 1
+        if amb != "M":
+            continue
+        pts, partes = sh.points, list(sh.parts) + [len(sh.points)]
+        aneis = [pts[partes[i]:partes[i + 1]] for i in range(len(partes) - 1)]
+        externos = [a for a in aneis if len(a) > 3 and _area(a) < 0] or aneis
+        rings = [x for x in (_anel(a, 0.003) for a in externos) if x]
+        if not rings:
+            continue
+        ass = re.match(r"(\d\d)-(\d\d)-(\d{4})", str(d.get("DAT_ASSINA") or ""))
+        try:
+            area = float(d.get("AREA_TOTAL"))
+        except (TypeError, ValueError):
+            area = None
+        saida.append({"b": str(d.get("NOM_BLOCO") or d.get("COD_BLOCO") or "").strip(), "bacia": bacia,
+                      "op": operadora_curta(d.get("OPERADOR_C")), "rodada": str(d.get("RODADA") or "").strip(),
+                      "assinatura": f"{ass[3]}-{ass[2]}-{ass[1]}" if ass else None, "area": area,
+                      "descobertas": int(d.get("NUM_DESCOB") or 0), "r": rings})
+    print("Blocos da Margem por bacia e ambiente:", {f"{b}/{a}": n for (b, a), n in sorted(contagem.items())}, "| no mapa:", len(saida))
+    return sorted(saida, key=lambda x: (x["bacia"], x["b"]))
+
+
+def baixar_blocos() -> Path | None:
+    s = _sessao()
+    p = _Links()
+    p.feed(_get(s, PAGINA_GEO, tentativas=3).text)
+    links = [re.sub(r"/@@download/file$", "", urljoin(PAGINA_GEO, h.strip())) for h in p.links]
+    url = next((u for u in links if re.search(r"blocos-exploratorios\.zip$", unquote(u), re.I)), None)
+    if not url:
+        raise RuntimeError("Shapefile de blocos exploratórios não encontrado na página da ANP")
+    destino = config.DADOS / "geo" / "blocos.zip"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(_get(s, url, tentativas=3).content)
+    return destino
+
 
 PAGINA_GEO = "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-georreferenciados-das-bacias-sedimentares-brasileiras"
 PAGINA_CONTRATOS = "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/gestao-contratos-exploracao-producao-dados-e-p"
 
+
+# ---------------- blocos sob contrato (diagnóstico) ----------------
 
 def diagnostico_blocos():
     """Lista os arquivos de blocos da ANP e mostra os campos do shapefile de blocos sob contrato."""
@@ -216,6 +285,7 @@ def diagnostico_blocos():
         arq = Path(tempfile.mkdtemp()) / "blocos.zip"
         arq.write_bytes(_get(s, alvo, tentativas=3).content)
         from .mapa import _ler
+        print("\nblocos():", [(b["b"], b["op"]) for b in blocos(arq)][:60])
         r = _ler(arq)
         cols = [f[0] for f in r.fields[1:]]
         print("campos:", cols, "| registros:", len(r), "| tipo:", r.shapeTypeName)
