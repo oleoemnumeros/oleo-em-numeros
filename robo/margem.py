@@ -188,9 +188,6 @@ def main(argv=None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
-
 
 # ---------------- blocos sob contrato ----------------
 
@@ -297,3 +294,6 @@ def diagnostico_blocos():
                 break
     except Exception:  # noqa: BLE001
         print("erro no shapefile:\n" + traceback.format_exc())
+
+if __name__ == "__main__":
+    sys.exit(main())

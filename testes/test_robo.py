@@ -1687,3 +1687,11 @@ def test_pagina_da_margem_equatorial(base, tmp_path):
     assert "operadora" in h and "não aparecem nele" in h
     assert "margem-equatorial/" in (tmp_path / "s" / "sitemap.xml").read_text("utf-8")
     assert "margem-equatorial" in (tmp_path / "s" / "llms.txt").read_text("utf-8")
+
+
+def test_robo_margem_define_tudo_antes_de_rodar_como_modulo():
+    """O 'if __name__' tem de ficar no fim do arquivo: com ele no meio, 'python -m robo.margem' não achava funções definidas depois."""
+    from pathlib import Path
+    src = Path("robo/margem.py").read_text("utf-8")
+    assert src.rstrip().endswith('sys.exit(main())')
+    assert src.index("def baixar_blocos") < src.index('if __name__ == "__main__"')
