@@ -505,5 +505,50 @@ def main(argv=None) -> int:
     return 0
 
 
+
+def diagnostico(alvos=("poxoreu", "sao luiz")) -> None:
+    """Diagnóstico (Actions): quais municípios recebem royalties/FEP e ficam sem página, e por quê."""
+    import traceback
+    from . import fep
+    try:
+        r = executar(True)
+        d = fep.executar(True)
+        from gerador.royalties import preparar
+        R = preparar(config.PROCESSADOS)
+        paginas = {(m["uf"], slug(m["nome"])) for m in R["municipios"]} | {(m["uf"], slug(m["nome"])) for m in R["so_fep"]}
+        print(f"\nPáginas de royalties: {len(R['municipios'])} produtores + {len(R['so_fep'])} só-fundo = {len(paginas)} únicas")
+        print("Municípios no robô ANP:", len(r["municipios"]), "| no FEP:", len((d or {}).get("mun", {})))
+        ibge = carregar_ibge()
+        print("Linhas da tabela de municípios (IBGE):", len(ibge))
+        for nome in alvos:
+            print(f"\n== {nome}")
+            for m in r["municipios"]:
+                if nome in sem_acento(m["nome"]).lower():
+                    print("  ANP:", {k: m.get(k) for k in ("nome", "uf", "ibge", "populacao")}, "soma r =", round(sum(m["r"]), 2), "| pe =", bool(m["pe"]))
+            for cod, x in ((d or {}).get("mun", {})).items():
+                if nome in sem_acento(x["nome"]).lower():
+                    print("  FEP:", cod, x["nome"], x["uf"], "r12 =", round(sum(x["fep"][-12:]), 2), "| total =", round(sum(x["fep"]), 2))
+            for k, v in ibge.items():
+                if nome in sem_acento(v["nome"]).lower():
+                    print("  IBGE:", k, v)
+            print("  com página:", [p for p in paginas if nome.replace(" ", "-") in p[1]])
+        # quem recebe e não tem página
+        sem = []
+        por_ibge = {str(m["ibge"]) for m in R["municipios"] if m.get("ibge")}
+        for cod, x in ((d or {}).get("mun", {})).items():
+            r12 = sum(x["fep"][-12:])
+            if cod in por_ibge or (x["uf"], slug(x["nome"])) in paginas:
+                continue
+            sem.append((x["nome"], x["uf"], cod, round(r12, 2), round(sum(x["fep"]), 2)))
+        print(f"\nFEP sem página: {len(sem)} (r12 > 0: {sum(1 for s in sem if s[3] > 0)})")
+        for s in sorted(sem, key=lambda s: -s[3])[:40]:
+            print("  ", s)
+        orf = [(m["nome"], m["uf"], round(sum(m["r"]), 2)) for m in r["municipios"] if not (sum(m["r"]) > 0 or m["pe"])]
+        print(f"\nANP sem royalties nem PE (sem página): {len(orf)}", orf[:15])
+        sem_ibge = [(m["nome"], m["uf"], round(sum(m["r"]), 2)) for m in r["municipios"] if not m.get("ibge")]
+        print(f"ANP sem código IBGE: {len(sem_ibge)}", sem_ibge[:15])
+    except Exception:  # noqa: BLE001
+        print("erro no diagnóstico:\n" + traceback.format_exc())
+
 if __name__ == "__main__":
     sys.exit(main())

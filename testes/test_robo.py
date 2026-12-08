@@ -1695,3 +1695,14 @@ def test_robo_margem_define_tudo_antes_de_rodar_como_modulo():
     src = Path("robo/margem.py").read_text("utf-8")
     assert src.rstrip().endswith('sys.exit(main())')
     assert src.index("def baixar_blocos") < src.index('if __name__ == "__main__"')
+
+
+def test_ads_txt_do_adsense_na_raiz_do_site(base, tmp_path):
+    import json
+    from robo.executar import _leve
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    (proc / "agregados.json").write_text(json.dumps(_leve(agregar(base)), ensure_ascii=False, default=str), "utf-8")
+    gerar(proc, tmp_path / "s", limpos=True)
+    assert (tmp_path / "s" / "ads.txt").read_text("utf-8") == "google.com, pub-6821901461220676, DIRECT, f08c47fec0942fa0\n"
+    assert "ads.txt" not in (tmp_path / "s" / "sitemap.xml").read_text("utf-8")
