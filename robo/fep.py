@@ -31,6 +31,7 @@ PASTA = config.BRUTOS / "fep"
 SAIDA = config.PROCESSADOS / "fep.json"
 FONTE = "https://raw.githubusercontent.com/oleoemnumeros/economia-em-numeros/main/data/transferencias/{mes}.json.gz"
 INICIO = "2023-01"
+VERSAO_DADOS = "2"   # sobe quando o Economia corrige os meses antigos: o cache do FEP é descartado e tudo é baixado de novo
 REBAIXAR = 6   # o Tesouro às vezes republica meses recentes: os últimos N são baixados de novo a cada execução
 
 
@@ -46,6 +47,11 @@ def _meses_ate_hoje() -> list[str]:
 
 def baixar(pasta: Path = PASTA) -> dict:
     pasta.mkdir(parents=True, exist_ok=True)
+    marca = pasta / "versao.txt"
+    if (marca.read_text("utf-8").strip() if marca.exists() else "") != VERSAO_DADOS:
+        for velho in pasta.glob("*.json.gz"):
+            velho.unlink()
+        marca.write_text(VERSAO_DADOS, "utf-8")
     meses = _meses_ate_hoje()
     novos, falhas = [], []
     for i, mes in enumerate(meses):

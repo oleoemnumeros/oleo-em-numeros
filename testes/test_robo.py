@@ -1706,3 +1706,18 @@ def test_ads_txt_do_adsense_na_raiz_do_site(base, tmp_path):
     gerar(proc, tmp_path / "s", limpos=True)
     assert (tmp_path / "s" / "ads.txt").read_text("utf-8") == "google.com, pub-6821901461220676, DIRECT, f08c47fec0942fa0\n"
     assert "ads.txt" not in (tmp_path / "s" / "sitemap.xml").read_text("utf-8")
+
+
+def test_fep_descarta_o_cache_quando_a_versao_dos_dados_muda(tmp_path, monkeypatch):
+    from robo import fep
+
+    class R:
+        status_code = 404
+        content = b""
+    monkeypatch.setattr(fep.requests, "get", lambda *a, **k: R())
+    (tmp_path / "2024-03.json.gz").write_bytes(b"velho")
+    fep.baixar(tmp_path)
+    assert not list(tmp_path.glob("*.json.gz")) and (tmp_path / "versao.txt").read_text("utf-8") == fep.VERSAO_DADOS
+    (tmp_path / "2024-03.json.gz").write_bytes(b"novo")
+    fep.baixar(tmp_path)                       # mesma versão: o arquivo antigo fica
+    assert (tmp_path / "2024-03.json.gz").exists()
