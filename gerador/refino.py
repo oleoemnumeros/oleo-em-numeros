@@ -128,6 +128,8 @@ def preparar(dados: Path) -> dict | None:
                  for x in refs if x["lat"] is not None and x["recente"]],
         "por_slug": por_slug,
     }
+    for x in refs:   # último mês com petróleo processado (para refinaria parada)
+        x["ultimo_proc"] = next((meses[i] for i in range(n - 1, -1, -1) if x["proc"][i]), None)
     for x in refs:   # tira o que só serviu para as contas
         x.pop("_orig", None)
         x.pop("_deriv_m3", None)

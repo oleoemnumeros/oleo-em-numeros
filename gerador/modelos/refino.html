@@ -27,13 +27,13 @@
 <section class="miolo secao">
 <div class="cartao">
 <h2>Ranking das refinarias</h2>
-<p class="legenda">média dos últimos 12 meses até {{ mes_extenso(R.ultimo) }} · petróleo processado em mil barris por dia</p>
+<p class="legenda">média dos últimos 12 meses até {{ mes_extenso(R.ultimo) }} · petróleo processado em mil barris por dia · as {{ R.n_ativas }} refinarias que processaram petróleo nesse período{% if R.n_ativas != R.n_operando %}; {% if R.n_ativas - R.n_operando == 1 %}uma delas está parada há mais de 3 meses, por isso são {{ R.n_operando }} em operação{% else %}{{ R.n_ativas - R.n_operando }} delas estão paradas há mais de 3 meses, por isso são {{ R.n_operando }} em operação{% endif %}{% endif %}</p>
 <div class="tabela">
 <table>
 <thead><tr><th><span aria-hidden="true">#</span><span class="sr">Posição</span></th><th>Refinaria</th><th>Empresa</th><th class="n">Processado</th><th class="n">% do país</th><th class="n">vs. 12 meses antes</th><th class="n">% importado</th><th class="n">% diesel</th><th class="n">% gasolina</th></tr></thead>
 <tbody>
 {% for x in R.ranking %}
-<tr><td>{{ x.posicao }}</td><th scope="row"><a href="{{ u('refino/' ~ x.slug ~ '/') }}">{{ x.sigla }}</a> <span class="legenda">{{ x.cidade }}{% if x.cidade %}/{% endif %}{{ x.uf }}</span></th><td>{{ x.empresa or '—' }}</td><td class="n"><strong>{{ fmt(x.proc12, 0) }}</strong></td><td class="n">{{ pct(x.pct_pais, 1) }}</td><td class="n {{ var_classe(x.var12) }}">{{ fmt_var(x.var12) }}</td><td class="n">{{ pct(x.pct_imp12, 0) }}</td><td class="n">{{ pct(x.pct_diesel, 0) }}</td><td class="n">{{ pct(x.pct_gasolina, 0) }}</td></tr>
+<tr><td>{{ x.posicao }}</td><th scope="row"><a href="{{ u('refino/' ~ x.slug ~ '/') }}">{{ x.sigla }}</a> <span class="legenda">{{ x.cidade }}{% if x.cidade %}/{% endif %}{{ x.uf }}{% if not x.operando %} · parada (último processamento em {{ mes_extenso(x.ultimo_proc) }}){% endif %}</span></th><td>{{ x.empresa or '—' }}</td><td class="n"><strong>{{ fmt(x.proc12, 0) }}</strong></td><td class="n">{{ pct(x.pct_pais, 1) }}</td><td class="n {{ var_classe(x.var12) }}">{{ fmt_var(x.var12) }}</td><td class="n">{{ pct(x.pct_imp12, 0) }}</td><td class="n">{{ pct(x.pct_diesel, 0) }}</td><td class="n">{{ pct(x.pct_gasolina, 0) }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -41,6 +41,25 @@
 <p class="nota">"% diesel" e "% gasolina" são a parte do óleo diesel e da gasolina A no total de derivados que a refinaria produziu. Variações muito grandes indicam refinaria que parou ou voltou a operar.</p>
 </div>
 </section>
+
+{% if R.inativas %}
+<section class="miolo secao">
+<div class="cartao">
+<h2>Refinarias paradas</h2>
+<p class="legenda">sem petróleo processado nos últimos 12 meses, segundo a ANP · por isso ficam fora do ranking</p>
+<div class="tabela">
+<table>
+<thead><tr><th>Refinaria</th><th>Empresa</th><th>Último processamento</th><th>Situação</th></tr></thead>
+<tbody>
+{% for x in R.inativas %}
+<tr><th scope="row"><a href="{{ u('refino/' ~ x.slug ~ '/') }}">{{ x.sigla }}</a> <span class="legenda">{{ x.cidade }}{% if x.cidade %}/{% endif %}{{ x.uf }}</span></th><td>{{ x.empresa or '—' }}</td><td>{{ mes_extenso(x.ultimo_proc) if x.ultimo_proc else '—' }}</td><td>{{ x.obs or '—' }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</section>
+{% endif %}
 
 <section class="miolo secao grade-2">
 <div class="cartao">
