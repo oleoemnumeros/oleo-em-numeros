@@ -160,6 +160,7 @@ def test_gera_site(base, tmp_path):
     assert html.index('class="info-bar"') < html.index("<main")   # fora do miolo que o IndexNow compara
     # menu no padrão da família: Início, Resumos, temas, lugares, ferramentas e Como funciona por último
     home = (tmp_path / "site" / "index.html").read_text("utf-8")
+    assert '>Margem Equatorial</a>' in home.split("</nav>")[0]   # item no menu principal
     menu = re.findall(r">([^<>]+)</a>", home[home.index('<nav class="nav"'):home.index("</nav>")])
     assert menu[:2] == ["Início", "Resumos"] and menu[-1] == "Como funciona" and menu.index("Poços") < menu.index("Estados")
     sitemap = (tmp_path / "site" / "sitemap.xml").read_text("utf-8")

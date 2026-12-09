@@ -47,7 +47,8 @@
 {% if tem_resultados %}<a href="{{ u('resultados/') }}"{% if secao == 'resultados' %} aria-current="page"{% endif %}>Listadas</a>
 {% endif %}<a href="{{ u('pocos/') }}"{% if secao == 'pocos' %} aria-current="page"{% endif %}>Poços</a>
 <a href="{{ u('bacias/') }}"{% if secao == 'bacias' %} aria-current="page"{% endif %}>Bacias</a>
-{% if tem_gas %}<a href="{{ u('gas/') }}"{% if secao == 'gas' %} aria-current="page"{% endif %}>Gás</a>
+{% if tem_margem %}<a href="{{ u('margem-equatorial/') }}"{% if secao == 'margem' %} aria-current="page"{% endif %}>Margem Equatorial</a>
+{% endif %}{% if tem_gas %}<a href="{{ u('gas/') }}"{% if secao == 'gas' %} aria-current="page"{% endif %}>Gás</a>
 {% endif %}{% if tem_refino %}<a href="{{ u('refino/') }}"{% if secao == 'refino' %} aria-current="page"{% endif %}>Refino</a>
 {% endif %}<a href="{{ u('estados/') }}"{% if secao == 'estados' %} aria-current="page"{% endif %}>Estados</a>
 {% if tem_mapa %}<a href="{{ u('mapa/') }}"{% if secao == 'mapa' %} aria-current="page"{% endif %}>Mapa</a>

@@ -32,7 +32,7 @@ h1, h2, h3 { font-family: var(--titulo); letter-spacing: -0.01em; }
 .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); }
 .marca span { font-family: var(--titulo); font-weight: 700; font-size: 20px; }
 .nav { display: flex; flex-wrap: wrap; gap: 4px 15px; font-size: 15px; flex: 1 1 420px; }
-.nav a { color: var(--tinta); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; font-weight: 500; }
+.nav a { color: var(--tinta); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; font-weight: 500; white-space: nowrap; }
 .nav a:hover { color: var(--cor); }
 .nav a[aria-current="page"] { border-bottom-color: var(--cor); font-weight: 600; }
 

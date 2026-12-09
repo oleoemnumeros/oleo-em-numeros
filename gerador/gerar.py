@@ -355,6 +355,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     env.globals.update(tem_gas=bool(G))
     RF = preparar_refino(dados)
     env.globals.update(tem_refino=bool(RF))
+    env.globals.update(tem_margem=(config.MANUAIS / "margem_equatorial.json").exists())
     PR = preparar_precos(dados)
     S = carregar_semanal(dados)                       # preços da semana (levantamento semanal da ANP)
     SEM = por_municipio(S) if S else {}
@@ -524,7 +525,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                        "do Brasil. Busque qualquer poço e veja a produção mês a mês desde 2018. Dados da ANP.")
     ctx_margem = contexto_margem(dados, config.MANUAIS / "margem_equatorial.json", SIT, noticias)
     if ctx_margem:
-        escrever("margem-equatorial/", "margem.html", secao="bacias", titulo="Margem Equatorial: poços, profundidade e licenças", ctx=ctx_margem, dia=dia,
+        escrever("margem-equatorial/", "margem.html", secao="margem", titulo="Margem Equatorial: poços, profundidade e licenças", ctx=ctx_margem, dia=dia,
                  descricao="Poço Morpho na Foz do Amazonas: profundidade, lâmina d'água, licenças do Ibama, poços em perfuração segundo a ANP "
                            "e as cinco bacias da Margem Equatorial. Dados da ANP e fontes públicas.")
     M = gerar_mapa(dados, saida, ag) if env.globals["tem_mapa"] else None

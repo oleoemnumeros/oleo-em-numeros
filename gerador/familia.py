@@ -96,6 +96,7 @@ POR_SECAO = {
     "operadoras": [CX_PETROLEO, "campos", IN_ACOES, EC_CAMBIO],
     "campos": [CX_PETROLEO, "operadoras", "mapa", EC_CAMBIO],
     "bacias": [CX_PETROLEO, "campos", "mapa", EC_CAMBIO],
+    "margem": [CX_PETROLEO, "bacias", "mapa", EC_CAMBIO],
     "estados": [CX_PETROLEO, "royalties", "campos", EC_MUN],
     "pocos": [CX_PETROLEO, "campos", "mapa", "operadoras"],
     "mapa": [CX_PETROLEO, "campos", "pocos", EC_CAMBIO],
