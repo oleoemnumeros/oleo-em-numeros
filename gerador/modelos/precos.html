@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_etanol.html" as eg_m with context %}
 {% from "_macros.html" import kpi, var_classe %}
 {% block conteudo %}
 {% set B = P.brasil %}
@@ -46,6 +47,7 @@
 <p class="nota">Como o etanol rende cerca de 70% da gasolina nos carros flex, abaixo de 70% ele costuma compensar. É uma regra prática: o rendimento varia de carro para carro.</p>
 </div>
 </section>
+{% if EG %}<section class="miolo secao" id="etanol-compensa">{{ eg_m.card(EG, u) }}</section>{% endif %}
 
 <section class="miolo secao">
 <div class="cartao">

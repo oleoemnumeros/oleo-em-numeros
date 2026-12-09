@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import kpi, var_classe %}
+{% import "_etanol.html" as eg_m with context %}
 {% block conteudo %}
 {% set b = m.p %}{% set g = b.GASOLINA %}
 <section class="miolo cabeca">
@@ -68,6 +69,8 @@
 </section>
 {% endif %}
 
+{% if m.eg %}{{ eg_m.calculadora(m, m.eg) }}{% endif %}
+
 <section class="miolo secao grade-2">
 <div class="cartao">
 <h2>Gasolina comum</h2>
@@ -89,7 +92,7 @@
 </div>
 {% if m.razao and m.razao_ult is not none %}
 <div class="cartao">
-<h2>Etanol ou gasolina?</h2>
+<h2>Etanol em % da gasolina, mês a mês</h2>
 <p class="legenda">preço do etanol como % do preço da gasolina</p>
 {{ linha(m.razao, P.meses, 'Preço do etanol em porcentagem do preço da gasolina em ' ~ m.nome, sufixo='%', area=False, cor='#4A7C59', passo=12) }}
 </div>

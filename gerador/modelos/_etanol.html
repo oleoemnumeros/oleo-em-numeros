@@ -1,0 +1,34 @@
+{# Etanol ou gasolina: calculadora da página de cada município e card com o ranking (home e /precos/). #}
+{% macro calculadora(m, eg) %}
+{% set lim = 70 %}{% set r = eg.razao %}
+<section class="miolo secao" id="etanol-ou-gasolina">
+<div class="cartao calc-eg {{ 'eg-eta' if r < lim - 0.5 else ('eg-gas' if r > lim + 0.5 else 'eg-empate') }}">
+<div class="linha-titulo"><h2>Etanol ou gasolina em {{ m.nome }}?</h2></div>
+<p class="legenda">Preços já preenchidos com a {{ eg.fonte }}, pelo levantamento da ANP. Troque pelos preços do seu posto.</p>
+<div class="eg-campos">
+<label>Etanol <span>R$ por litro</span><input type="number" name="eta" inputmode="decimal" step="0.01" min="0" value="{{ '%.2f'|format(eg.eta) }}"></label>
+<label>Gasolina comum <span>R$ por litro</span><input type="number" name="gas" inputmode="decimal" step="0.01" min="0" value="{{ '%.2f'|format(eg.gas) }}"></label>
+<label>Compensa até <span>% da gasolina</span><input type="number" name="lim" inputmode="decimal" step="1" min="50" max="90" value="{{ lim }}"></label>
+</div>
+<div class="eg-veredito" aria-live="polite">
+<p class="eg-resp">{{ 'Abasteça com etanol' if r < lim - 0.5 else ('Abasteça com gasolina' if r > lim + 0.5 else 'Tanto faz: empate técnico') }}</p>
+<p class="eg-det">O etanol está a <strong>{{ fmt(r, 1) }}%</strong> do preço da gasolina. Com o limite de {{ lim }}%, ele compensa até <strong>R$ {{ fmt(eg.gas * lim / 100, 2) }}</strong> o litro.</p>
+</div>
+<p class="nota">O etanol rende cerca de 30% menos por litro, por isso a regra prática dos 70%. É uma média: dependendo do carro, o ponto de equilíbrio fica entre uns 65% e 75%. Se você sabe quantos km por litro seu carro faz com cada combustível, divida o consumo com etanol pelo consumo com gasolina e use esse número no campo "Compensa até".</p>
+</div>
+</section>
+<script src="{{ raiz }}etanol.js?v={{ v_eg }}" defer></script>
+{% endmacro %}
+
+{% macro card(EG, u) %}
+{% if EG %}
+<div class="cartao eg-rank">
+<div class="linha-titulo"><h2>Onde o etanol compensa nesta semana</h2></div>
+<p>Na semana de {{ EG.periodo }}, o etanol custou até {{ EG.limite|int }}% do preço da gasolina em <strong>{{ 'nenhuma' if EG.n_compensa == 0 else EG.n_compensa }} das {{ EG.n }} cidades</strong> pesquisadas pela ANP. Onde o etanol está mais barato em relação à gasolina:</p>
+<ol class="eg-lista">
+{% for x in EG.top %}<li><a href="{{ u(x.path) }}">{{ x.nome }} ({{ x.uf }})</a> <span class="legenda">etanol a {{ fmt(x.razao, 1) }}% da gasolina ({{ 'compensa' if x.razao <= EG.limite else 'não compensa' }}) · etanol R$ {{ fmt(x.eta, 2) }}, gasolina R$ {{ fmt(x.gas, 2) }}</span></li>
+{% endfor %}</ol>
+<p class="legenda">Na página de cada cidade há uma calculadora "etanol ou gasolina" com os preços da ANP já preenchidos.</p>
+</div>
+{% endif %}
+{% endmacro %}

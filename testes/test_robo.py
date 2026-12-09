@@ -1032,6 +1032,15 @@ def test_precos_paginas_so_com_dados_sem_posto_e_com_busca(base, tmp_path):
     assert "Nesta semana" in mun and "Preço da gasolina em São Paulo (SP) hoje: R$ 6,14 (média da semana)" in mun
     assert "alta de 4 centavos na semana" in mun and "14/11/2026" in mun
     assert "Gás de cozinha" not in mun and "Menor preço do mês" in mun      # sem botijão na planilha, sem o quadro
+    # etanol ou gasolina: calculadora com os preços da semana (4,25 ÷ 6,14 = 69,2%) e ranking na home e no /precos/
+    assert 'id="etanol-ou-gasolina"' in mun and "Etanol ou gasolina em São Paulo?" in mun and "Abasteça com etanol" in mun
+    assert 'value="4.25"' in mun and 'value="6.14"' in mun and "69,2%" in mun and "R$ 4,30" in mun and "semana de 08/11 a 14/11/2026" in mun
+    assert "Etanol em % da gasolina, mês a mês" in mun and "etanol.js" in mun and (tmp_path / "s3" / "etanol.js").exists()
+    for pg in ((tmp_path / "s3" / "index.html"), (tmp_path / "s3" / "precos" / "index.html")):
+        h = pg.read_text("utf-8")
+        assert "Onde o etanol compensa nesta semana" in h and "1 das 1 cidades" in h and "precos/sao-paulo/sao-paulo/#etanol-ou-gasolina" in h
+    rio = (tmp_path / "s3" / "precos" / "rio-grande-do-sul" / "sant-ana-do-livramento" / "index.html").read_text("utf-8")
+    assert 'id="etanol-ou-gasolina"' in rio and "média dos postos em outubro de 2026" in rio   # sem a semana, usa a média do mês
 
     # gás de cozinha: botijão na cidade, no Brasil e por estado; atalho na home
     for w, v in zip(sem["semanas"], (101.0, 104.5)):

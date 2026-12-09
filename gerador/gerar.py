@@ -29,6 +29,7 @@ from .financeiro import carregar_financeiro, reais
 from .gas import preparar as preparar_gas
 from .precos import UFS
 from .precos import preparar as preparar_precos
+from .etanol import precos_municipio as etanol_municipio, ranking as etanol_ranking
 from .semanal import SEMANAS_NO_SITE, dia, dia_curto
 from .semanal import card as card_semana
 from .semanal import carregar as carregar_semanal, glp_brasil
@@ -337,6 +338,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     env.globals["atualizado_em"] = datetime.now(timezone(timedelta(hours=-3))).strftime("%d/%m/%Y")
     env.globals["v_css"] = hashlib.md5((AQUI / "estatico" / "estilo.css").read_bytes()).hexdigest()[:8]
     env.globals["v_js"] = hashlib.md5((AQUI / "estatico" / "familia.js").read_bytes()).hexdigest()[:8]
+    env.globals["v_eg"] = hashlib.md5((AQUI / "estatico" / "etanol.js").read_bytes()).hexdigest()[:8]
     env.globals["v_busca"] = hashlib.md5((AQUI / "estatico" / "familia-busca.js").read_bytes()).hexdigest()[:8] + "-" + str(ag.get("gerado_em", ""))[:10]
     env.globals["v_comp"] = hashlib.md5((AQUI / "estatico" / "familia-compartilhar.js").read_bytes()).hexdigest()[:8]
     env.globals["tem_mapa"] = (dados / "geo.json").exists() and (dados / "base_pocos.csv.gz").exists()
@@ -358,6 +360,9 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     SEM = por_municipio(S) if S else {}
     GLP_BR = glp_brasil(S, PR["estados"]) if (S and PR) else None
     NOMES_MUN = {(m["uf"], slug(m["nome"])): m for m in (PR or {}).get("municipios", [])}
+    for m in (PR or {}).get("municipios", []):   # etanol ou gasolina: preços da calculadora de cada cidade
+        m["eg"] = etanol_municipio(m, SEM.get((m["uf"], slug(m["nome"]))), mes_extenso)
+    env.globals["EG"] = etanol_ranking(PR["municipios"]) if PR else None
     arq_postos = dados / "postos.json"
     POSTOS = json.loads(arq_postos.read_text("utf-8")) if (PR and arq_postos.exists()) else None   # gasolina mais barata por município
     env.globals.update(mapa_url=mapa_url)
@@ -834,6 +839,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
 
     shutil.copy(AQUI / "estatico" / "estilo.css", saida / "estilo.css")
     shutil.copy(AQUI / "estatico" / "familia.js", saida / "familia.js")
+    shutil.copy(AQUI / "estatico" / "etanol.js", saida / "etanol.js")
     shutil.copy(AQUI / "estatico" / "familia-compartilhar.js", saida / "familia-compartilhar.js")
     shutil.copy(AQUI / "estatico" / "familia-busca.js", saida / "familia-busca.js")
     (saida / "busca-geral.json").write_text(json.dumps(busca, ensure_ascii=False, separators=(",", ":")), "utf-8")

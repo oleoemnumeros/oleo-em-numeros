@@ -86,7 +86,7 @@ h1 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spac
 .barra .valor { width: 64px; flex: none; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Tabelas */
-.tabela { overflow-x: auto; margin-top: 12px; }
+.tabela { overflow-x: auto; margin-top: 12px; position: relative; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--cinza); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; border-bottom: 1px solid var(--borda); white-space: nowrap; }
 td { padding: 12px; border-bottom: 1px solid var(--grade); white-space: nowrap; }
@@ -305,3 +305,23 @@ a.card.resumo-home h3 { font-size: 24px; }
 /* dois rankings lado a lado (poços de óleo e de gás); empilha no celular */
 .duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 12px; align-items: start; }
 .duas-colunas h3 { margin: 0 0 8px; font-size: 1.05rem; }
+
+/* Etanol ou gasolina: calculadora da página do município e card do ranking */
+.eg-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.eg-campos label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .95rem; color: var(--tinta); }
+.eg-campos label span { font-weight: 400; font-size: .82rem; color: var(--cinza); }
+.eg-campos input { font: inherit; font-size: 1.15rem; font-variant-numeric: tabular-nums; padding: 10px 12px; border: 1px solid var(--borda);
+  border-radius: 8px; background: var(--cartao); width: 100%; min-width: 0; }
+.eg-campos input:focus { outline: 2px solid var(--cor); outline-offset: 1px; }
+.eg-veredito { border-radius: 10px; padding: 14px 16px; background: var(--fundo); border-left: 5px solid var(--cinza); }
+.eg-resp { font-family: var(--titulo); font-size: 1.35rem; font-weight: 700; margin: 0 0 6px; }
+.eg-det { margin: 0; }
+.calc-eg.eg-eta .eg-veredito { border-left-color: #4A7C59; background: #EEF6F0; }
+.calc-eg.eg-eta .eg-resp { color: #2F5D3A; }
+.calc-eg.eg-gas .eg-veredito { border-left-color: var(--cor); background: var(--cor-claro); }
+.calc-eg.eg-gas .eg-resp { color: var(--cor-texto); }
+.eg-lista { margin: 8px 0 12px; padding-left: 1.4em; }
+.eg-lista li { margin: 6px 0; }
+.eg-lista .legenda { display: block; }
+.eg-rank { margin-top: 16px; }
+@media (max-width: 560px) { .eg-campos { grid-template-columns: 1fr 1fr; } .eg-campos label:last-child { grid-column: 1 / -1; } }
