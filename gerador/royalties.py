@@ -16,9 +16,9 @@ def dinheiro(v, curto: bool = True) -> str:
         return "—"
     a = abs(v)
     if a >= 1e9:
-        return f"R$ {fmt(v / 1e9, 2)} {'bi' if curto else 'bilhões'}"
+        return f"R$ {fmt(v / 1e9, 2)} {'bi' if curto else ('bilhão' if a < 2e9 else 'bilhões')}"
     if a >= 1e6:
-        return f"R$ {fmt(v / 1e6, 1)} {'mi' if curto else 'milhões'}"
+        return f"R$ {fmt(v / 1e6, 1)} {'mi' if curto else ('milhão' if a < 2e6 else 'milhões')}"
     if a >= 1e5:
         return f"R$ {fmt(v / 1e3, 0)} mil"
     return f"R$ {fmt(v, 0)}"

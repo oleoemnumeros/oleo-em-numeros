@@ -318,6 +318,10 @@ ADS_TXT = "google.com, pub-6821901461220676, DIRECT, f08c47fec0942fa0\n"
 LLMS_TXT = '# Óleo em Números\n\n> Dados públicos de petróleo e gás do Brasil da ANP e da CVM, organizados por poço, campo, bacia, estado e operadora, além de royalties, preços de combustíveis, refino e gás natural.\n\nProdução total em boe (barril de óleo equivalente) e produção operada: 100% do campo fica com a operadora, como a ANP publica. Dados de produção têm defasagem de cerca de dois meses.\n\n## Principais páginas\n- [Resumo do mês](__BASE__/resumo/): produção nacional, ranking e variações\n- [Campos](__BASE__/campos/): produção, poços e operadora de cada campo\n- [Bacias](__BASE__/bacias/)\n- [Estados](__BASE__/estados/)\n- [Operadoras](__BASE__/operadoras/): produção por empresa e grupo econômico\n- [Poços](__BASE__/pocos/): série mensal de produção de cada poço desde 2018\n- [Royalties](__BASE__/royalties/): valores recebidos por estados e municípios\n- [Preços dos combustíveis](__BASE__/precos/): gasolina, etanol, diesel e GNV por município\n- [Refino](__BASE__/refino/): petróleo processado e derivados por refinaria\n- [Gás natural](__BASE__/gas/) e [queima de gás](__BASE__/gas/queima/)\n- [Resultados das empresas listadas](__BASE__/resultados/): dados da CVM\n- [Mapa](__BASE__/mapa/): campos e poços\n- [Margem Equatorial](__BASE__/margem-equatorial/): poço Morpho, profundidade, licenças do Ibama e bacias da região\n- [Notícias](__BASE__/noticias/)\n- [Sobre e metodologia](__BASE__/sobre/): fontes, defasagens e fórmulas\n\n## Fontes e atualização\n- ANP (dados abertos), CVM (ITR e DFP) e IBGE (população). Atualização automática, em geral mensal.\n- Preços de combustíveis cobrem cerca de 400 municípios pesquisados pela ANP: médias por município e, em cada cidade, os três postos com a gasolina mais barata coletada nos últimos dias.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br), Imóveis em Números (https://imoveisemnumeros.com.br) e Investimento em Números (https://investimentoemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
 
 
+# campos com a produção no título (pedido de 13/12/2026: Jaçanã aparecia em 1º no Google sem clique)
+CAMPOS_TITULO_COM_PRODUCAO = {"jacana"}
+
+
 def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, url: str | None = None) -> list[str]:
     ag = carregar(dados)
     site = {
@@ -456,7 +460,9 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
         escrever(f"campos/{c['slug']}/", "campo.html", secao="campos", c=c,
                  noticias=noticias_campo.get(c["slug"], [])[:5],
                  queima=(G["historico_campo"].get(c["slug"]) if G else None),
-                 titulo=f"{c['nome']} ({c['bacia']}, {c['estado']['uf']}): produção de petróleo e gás",
+                 titulo=(f"{c['nome']} ({c['bacia']}, {c['estado']['uf']}): {fmt(c['boe'])} boe/d de petróleo e gás em {mes}"
+                         if c["slug"] in CAMPOS_TITULO_COM_PRODUCAO and c.get("boe") else
+                         f"{c['nome']} ({c['bacia']}, {c['estado']['uf']}): produção de petróleo e gás"),
                  nome_busca=f"{c['nome']} ({c['estado']['uf']})",
                  descricao=f"Produção mensal de petróleo, gás e água do {c['nome']}, campo em {lugar} na "
                            f"{titulo_bacia(c['bacia'])}"
@@ -652,11 +658,10 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                             + "Dados da ANP."))
         # siglas dos estados cujos municípios mais recebem (a busca costuma vir com a sigla: "royalties por município rj")
         ufs_top = [e["uf"] for e in sorted(R["estados"], key=lambda e: -(e.get("mun_total12") or 0))[:4] if e.get("uf")]
-        lider = max(R["municipios"], key=lambda m: m.get("r12") or 0) if R["municipios"] else None
+        lider = max(R["municipios"], key=lambda m: m.get("total12") or 0) if R["municipios"] else None
         escrever("royalties/", "royalties_brasil.html", secao="royalties", R=R, B=R["brasil"],
-                 titulo=(f"Royalties do petróleo por município em {R['ultimo'][:4]}: quanto cada cidade "
-                         + (f"do {', '.join(ufs_top[:-1])} e {ufs_top[-1]} recebe" if len(ufs_top) >= 2 else "recebe")),
-                 descricao=((f"{lider['nome']} ({lider['uf']}) lidera com {dinheiro(lider['r12'])} em 12 meses. " if lider else "")
+                 titulo=f"Royalties do petróleo por município em {R['ultimo'][:4]}: quanto cada cidade do Brasil recebe",
+                 descricao=((f"{lider['nome']} ({lider['uf']}) lidera com {dinheiro(lider['total12'])} em 12 meses, somando a participação especial. " if lider else "")
                             + f"Veja quanto cada município e cada estado recebe de royalties de petróleo e participação especial, "
                               f"mês a mês, com ranking e valor por habitante. Dados da ANP até {ult}."))
         for e in R["estados"]:
@@ -686,9 +691,16 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                      nome_busca=f"{m['nome']} ({m['uf']})",
                      prod_estado=prod.get(m["uf"]), campos_estado=campos_uf.get(m["uf"], []),
                      preco=preco, preco_path=f"precos/{preco['estado_slug']}/{preco['slug']}/" if preco else None,
-                     titulo=(f"Quanto {m['nome']} ({m['uf']}) recebe de royalties em {R['ultimo'][:4]}: {dinheiro(m['r12'])} em 12 meses"
+                     # com participação especial, o título traz o total (royalties + PE): é o que a cidade recebe de fato
+                     titulo=(f"Quanto {m['nome']} ({m['uf']}) recebe de royalties em {R['ultimo'][:4]}: {dinheiro(m['total12'])} em 12 meses, "
+                             f"com participação especial" if m.get("pe12", 0) > 0 and m["r12"] > 0 else
+                             f"Quanto {m['nome']} ({m['uf']}) recebe de royalties em {R['ultimo'][:4]}: {dinheiro(m['r12'])} em 12 meses"
                              if m["r12"] > 0 else f"Quanto {m['nome']} ({m['uf']}) recebe de royalties de petróleo em {R['ultimo'][:4]}"),
-                     descricao=(f"{m['nome']} ({m['uf']}) recebeu {dinheiro(m['ultimo_mes'], False)} de royalties de petróleo em "
+                     descricao=(f"{m['nome']} ({m['uf']}) recebeu {dinheiro(m['total12'], False)} em 12 meses, cerca de {dinheiro(m['total12'] / 12, False)} "
+                                f"por mês em média: {dinheiro(m['r12'], False)} de royalties e {dinheiro(m['pe12'], False)} de participação especial. "
+                                f"Em {mes_extenso(R['ultimo'])}, foram {dinheiro(m['ultimo_mes'], False)} de royalties. Mês a mês desde 2018 e ranking. Dados da ANP."
+                                if m.get("pe12", 0) > 0 and m["r12"] > 0 else
+                                f"{m['nome']} ({m['uf']}) recebeu {dinheiro(m['ultimo_mes'], False)} de royalties de petróleo em "
                                 f"{mes_extenso(R['ultimo'])}, cerca de {dinheiro(m['r12'] / 12, False)} por mês em média e "
                                 f"{dinheiro(m['r12'], False)} em 12 meses. Mês a mês desde 2018 e ranking. Dados da ANP."
                                 if m["r12"] > 0 else
