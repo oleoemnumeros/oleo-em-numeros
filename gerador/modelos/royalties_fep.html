@@ -68,6 +68,17 @@
 </section>
 {% endif %}
 
+{% if m.relatorio %}
+<section class="miolo secao">
+<div class="cartao relatorio-chamada">
+<p class="olho">Novo · grátis</p>
+<h2>Relatório completo de {{ m.nome }} ({{ m.uf }})</h2>
+<p>População, clima, eleição de 2024, PIB, emprego e salários, Bolsa Família, Ideb, receitas e despesas da prefeitura, repasses da União e emendas, com a fonte oficial de cada número. No Economia em Números, portal da mesma família.</p>
+<p><a class="botao" href="{{ m.relatorio }}" data-goatcounter-click="relatorio/abrir/oleo-royalties/{{ m.ibge }}" data-goatcounter-title="Relatório do município a partir dos royalties do Óleo em Números">Ver o relatório e salvar em PDF</a></p>
+</div>
+</section>
+{% endif %}
+
 {% if m.familia %}
 <section class="miolo secao">
 <div class="cartao">

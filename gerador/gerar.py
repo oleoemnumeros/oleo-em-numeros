@@ -40,9 +40,18 @@ from .resumo import _mes_antes, manchete as resumo_manchete, montar as montar_re
 from .mapa import gerar_mapa
 from .margem import contexto as contexto_margem
 from .pocos import gerar_pocos
-from .royalties import dinheiro, escala, preparar as preparar_royalties, resumo_fep, resumo_municipio
+from .royalties import dinheiro, escala, nota_fora, preparar as preparar_royalties, resumo_fep, resumo_municipio
 from .familia_card import TEXTO_COMPARTILHE, bloco_imagem, gera_card, sem_imagem, seta
 from .familia import carregar as carregar_familia, chave_cidade, continuar as continuar_cartoes
+
+
+def relatorio_economia(familia: list) -> str | None:
+    """Endereço do relatório completo da cidade no Economia em Números (a ficha da cidade + relatorio/), se ela tem ficha lá."""
+    for f in familia or []:
+        if f.get("portal") == "Economia em Números" and "/municipios/" in f.get("url", ""):
+            return f["url"].rstrip("/") + "/relatorio/"
+    return None
+
 
 AQUI = Path(__file__).resolve().parent
 ICONE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="M15 2c4.5 5.6 8 10.2 8 14.6a8 8 0 0 1-16 0'
@@ -685,6 +694,8 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
             cand = nomes_preco.get((m["uf"], slug(m["nome"])), [])
             preco = cand[0] if len(cand) == 1 else None
             m["resumo"] = resumo_municipio(m, R)
+            m["nota_fora"] = nota_fora(m)
+            m["relatorio"] = relatorio_economia(m["familia"])
             valores, unidade = escala(m["r"])
             m["grafico"] = {"valores": valores, "unidade": unidade}
             escrever(f"royalties/{m['estado_slug']}/{m['slug']}/", "royalties_municipio.html", secao="royalties", R=R, m=m,
@@ -717,6 +728,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
                 cand = nomes_preco.get((m["uf"], slug(m["nome"])), [])
                 preco = cand[0] if len(cand) == 1 else None
                 m["resumo"] = resumo_fep(m)
+                m["relatorio"] = relatorio_economia(m["familia"])
                 valores, unidade = escala(m["fep"]["serie"])
                 m["grafico"] = {"valores": valores, "unidade": unidade}
                 vizinhos = lista_e[max(0, i - 3):i] + lista_e[i + 1:i + 4]

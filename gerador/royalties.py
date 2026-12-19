@@ -1,6 +1,7 @@
 """Prepara os royalties (robo/royalties.py) para as páginas: totais de 12 meses, anos,
 participação especial, ranking e valor por habitante."""
 import json
+import statistics
 from pathlib import Path
 
 from robo.agregar import UFS
@@ -118,7 +119,101 @@ def preparar(pasta: Path) -> dict | None:
          "municipios": municipios, "ranking": ativos, "estados": estados, "brasil": brasil,
          "mes_extenso": mes_extenso(r["ultimo"])}
     _fundo_especial(pasta, R)
+    marcar_fora_do_padrao(municipios, meses)
     return R
+
+
+# ---------------------------------------------------------------- meses fora do padrão
+# Um mês foge do padrão quando passa de 1,8 vez ou fica abaixo da metade da mediana dos 12 meses anteriores,
+# com diferença de pelo menos R$ 20 mil (abaixo disso, oscilação pequena vira ruído). Só vale para quem recebeu
+# em pelo menos 9 desses 12 meses. O arquivo da ANP traz o total pago no mês, sem separar atraso, acerto ou
+# diferença de meses anteriores: a nota avisa, mas não estima quanto foi extra.
+ALTA, BAIXA, DIF_MIN, JANELA = 1.8, 0.5, 20_000, 24
+GERAL = 0.10   # se 10% ou mais dos municípios fogem do padrão no mesmo sentido, o movimento é geral, não da cidade
+
+
+def fora_do_padrao(meses: list, rr: list, janela: int = JANELA) -> list:
+    out, n = [], len(rr)
+    for i in range(max(12, n - janela), n):
+        ref = rr[i - 12:i]
+        if sum(1 for v in ref if v > 0) < 9:
+            continue
+        med = statistics.median(ref)
+        if med <= 0:
+            continue
+        v = rr[i]
+        if v > ALTA * med and v - med >= DIF_MIN:
+            out.append({"mes": meses[i], "i": i, "valor": v, "mediana": med, "razao": v / med, "tipo": "alta"})
+        elif v < BAIXA * med and med - v >= DIF_MIN:
+            out.append({"mes": meses[i], "i": i, "valor": v, "mediana": med, "razao": v / med, "tipo": "baixa"})
+    return out
+
+
+def marcar_fora_do_padrao(municipios: list, meses: list) -> None:
+    """m["fora"]: meses fora do padrão nos últimos 24, cada um com a classe:
+    geral (muitos municípios no mesmo mês e sentido), patamar (3 ou mais meses seguidos até o último: mudou de nível)
+    ou pontual."""
+    ativos = [m for m in municipios if sum(m["r"][-13:]) > 0]
+    for m in municipios:
+        m["fora"] = fora_do_padrao(meses, m["r"]) if m in ativos else []
+    conta: dict = {}
+    for m in ativos:
+        for f in m["fora"]:
+            conta[(f["mes"], f["tipo"])] = conta.get((f["mes"], f["tipo"]), 0) + 1
+    n_ativos = len(ativos) or 1
+    ultimo = len(meses) - 1
+    for m in municipios:
+        fs = sorted(m["fora"], key=lambda f: f["i"])
+        # trechos de meses seguidos no mesmo sentido: 3 ou mais é mudança de nível (ou um período fora), não um mês isolado
+        trechos, atual = [], []
+        for f in fs:
+            if atual and f["i"] == atual[-1]["i"] + 1 and f["tipo"] == atual[-1]["tipo"]:
+                atual.append(f)
+            else:
+                if atual:
+                    trechos.append(atual)
+                atual = [f]
+        if atual:
+            trechos.append(atual)
+        for t in trechos:
+            for f in t:
+                f["trecho"] = len(t)
+                f["ate_ultimo"] = t[-1]["i"] == ultimo
+        for f in fs:
+            k = conta.get((f["mes"], f["tipo"]), 0)
+            f["n_iguais"], f["n_ativos"] = k, n_ativos
+            if k / n_ativos >= GERAL:
+                f["classe"] = "geral"
+            elif f["trecho"] >= 3:
+                f["classe"] = "patamar" if f["ate_ultimo"] else "periodo"
+            else:
+                f["classe"] = "pontual"
+            f["mes_extenso"] = mes_extenso(f["mes"])
+        m["fora"] = fs
+        m["fora_ult"] = next((f for f in fs if f["i"] == ultimo), None)
+        m["fora_meses"] = {f["mes"]: f["classe"] for f in fs}
+        m["fora_lista"] = sorted(fs, key=lambda f: f["mes"], reverse=True)[:6]
+
+
+def nota_fora(m: dict) -> str:
+    """Frase sobre o último mês, quando ele foge do padrão ('' se não foge)."""
+    f = m.get("fora_ult")
+    if not f:
+        return ""
+    if f["tipo"] == "alta":
+        base = (f"Em {f['mes_extenso']}, {m['nome']} recebeu {dinheiro(f['valor'], False)}, {fmt(f['razao'], 1)} vezes a mediana "
+                f"dos 12 meses anteriores ({dinheiro(f['mediana'], False)}).")
+    else:
+        base = (f"Em {f['mes_extenso']}, {m['nome']} recebeu {dinheiro(f['valor'], False)}, "
+                f"{'nada' if f['valor'] <= 0 else 'menos da metade'} da mediana dos 12 meses anteriores ({dinheiro(f['mediana'], False)}).")
+    if f["classe"] == "geral":
+        return base + (f" Não foi só aqui: {fmt(f['n_iguais'])} dos {fmt(f['n_ativos'])} municípios que recebem royalties tiveram o mesmo "
+                       f"movimento no mês: a mudança foi nos pagamentos como um todo, não algo só desta cidade.")
+    if f["classe"] == "patamar":
+        return base + (f" São {f['trecho']} meses seguidos no mesmo sentido: mais que um mês fora da curva, os pagamentos mudaram "
+                       "de patamar.")
+    return base + (" O arquivo da ANP traz só o total pago no mês e não diz o motivo: pode ser pagamento atrasado ou acerto de meses "
+                   "anteriores, ou mudança na produção ou no preço. O valor não foi corrigido nem estimado.")
 
 
 def _nota_ano(meses: list, ano: str) -> str:
