@@ -604,10 +604,40 @@ def test_links_da_familia_por_municipio(base, tmp_path, monkeypatch):
     assert "Mais sobre Maricá (RJ)" in html
     assert "https://comexemnumeros.com.br/municipio/marica-rj/" in html
     assert "https://economiaemnumeros.com.br/municipios/rio-de-janeiro/marica/" in html
+    # relatório completo da cidade no Economia, com evento por origem e código IBGE (sem dado pessoal)
+    assert 'href="https://economiaemnumeros.com.br/municipios/rio-de-janeiro/marica/relatorio/"' in html
+    assert 'data-goatcounter-click="relatorio/abrir/oleo-royalties/3302700"' in html
     pojuca = (tmp_path / "site" / "royalties" / "bahia" / "pojuca" / "index.html").read_text("utf-8")
-    assert "Mais sobre" not in pojuca
+    assert "Mais sobre" not in pojuca and "relatorio/abrir/" not in pojuca
     indice = json.loads((tmp_path / "site" / "royalties" / "indice.json").read_text("utf-8"))
     assert ["Maricá", "RJ", "/royalties/rio-de-janeiro/marica/"] in indice
+
+
+def test_mes_fora_do_padrao_separa_geral_patamar_e_isolado():
+    """Mês fora do padrão: comparado com a mediana dos 12 anteriores; movimento de muitas cidades é geral,
+    3 ou mais meses seguidos até o último é patamar novo; o resto é isolado e a nota diz que não estimamos nada."""
+    from gerador.royalties import marcar_fora_do_padrao, nota_fora
+    meses = [f"{a}-{m:02d}" for a in (2024, 2025, 2026) for m in range(1, 13)]
+    base = [100_000.0] * len(meses)
+
+    def cidade(nome, r):
+        return {"nome": nome, "uf": "BA", "r": r}
+
+    isolada = cidade("Isolada", base[:-1] + [300_000.0])
+    patamar = cidade("Patamar", base[:-3] + [250_000.0] * 3)
+    estavel = cidade("Estável", base[:])
+    pequena = cidade("Pequena", [1_000.0] * (len(meses) - 1) + [5_000.0])     # dobra, mas a diferença é pequena
+    # junho de 2026: 22 das 24 cidades sobem juntas (movimento geral); no último mês, só 2 de 24 (menos de 10%)
+    outras = [cidade(f"Outra {i}", [200_000.0 if k == meses.index("2026-06") else 100_000.0 for k in range(len(meses))]) for i in range(20)]
+    todas = [isolada, patamar, estavel, pequena] + outras
+    for m in (isolada, patamar):
+        m["r"][meses.index("2026-06")] = 200_000.0
+    marcar_fora_do_padrao(todas, meses)
+    assert isolada["fora_ult"]["classe"] == "pontual" and "não foi corrigido nem estimado" in nota_fora(isolada)
+    assert patamar["fora_ult"]["classe"] == "patamar" and "3 meses seguidos" in nota_fora(patamar)
+    assert isolada["fora_meses"]["2026-06"] == "geral" and outras[0]["fora_meses"] == {"2026-06": "geral"}
+    assert estavel["fora"] == [] and nota_fora(estavel) == ""
+    assert pequena["fora"] == []
 
 
 def test_grafico_desenha_lacuna_e_rotulos_do_eixo():

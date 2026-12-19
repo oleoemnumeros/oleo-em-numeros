@@ -17,6 +17,10 @@
 <p class="olho">Em resumo</p>
 <p>{{ m.resumo }}</p>
 </div>
+{% if m.nota_fora %}<div class="cartao resumo fora-padrao">
+<p class="olho">Mês fora do padrão</p>
+<p>{{ m.nota_fora }}</p>
+</div>{% endif %}
 </section>
 
 <section class="miolo secao">
@@ -27,6 +31,46 @@
 <p class="nota">Fonte: ANP. Royalties de contratos de concessão e de partilha, pelo mês em que o dinheiro foi pago ao município. Não inclui a participação especial, que é paga por trimestre.</p>
 </div>
 </section>
+
+<section class="miolo secao">
+<div class="cartao">
+<h2>O que se repete e o que varia</h2>
+{% set comp = m.r12 + m.pe12 %}
+<div class="tabela">
+<table>
+<thead><tr><th>Últimos 12 meses</th><th class="n">Valor</th></tr></thead>
+<tbody>
+<tr><td>Royalties<br><span class="legenda">todo mês{% if comp > 0 and m.pe12 %} · {{ fmt(m.r12 / comp * 100, 0) }}% do total{% endif %}</span></td><td class="n">{{ dinheiro(m.r12) }}</td></tr>
+<tr><td>Participação especial<br><span class="legenda">por trimestre{% if comp > 0 and m.pe12 %} · {{ fmt(m.pe12 / comp * 100, 0) }}% do total{% endif %}</span></td><td class="n">{{ dinheiro(m.pe12) if m.pe12 else '—' }}</td></tr>
+</tbody>
+</table>
+</div>
+<p>Royalties são pagos todo mês, conforme a produção e o preço do petróleo. A participação especial só existe quando campos de grande produção passam do limite de produção e varia muito de um trimestre para outro.</p>
+{% if m.fora_lista %}
+<h3>Meses fora do padrão nos últimos 24 meses</h3>
+<div class="tabela">
+<table>
+<thead><tr><th>Mês</th><th class="n">Recebido</th><th class="n">Mediana</th></tr></thead>
+<tbody>
+{% for f in m.fora_lista %}<tr><td>{{ f.mes_extenso }}<br><span class="legenda">{% if f.classe == 'geral' %}geral ({{ fmt(f.n_iguais) }} cidades){% elif f.classe == 'patamar' %}novo patamar ({{ f.trecho }} meses){% elif f.classe == 'periodo' %}período ({{ f.trecho }} meses){% else %}isolado{% endif %}</span></td><td class="n">{{ dinheiro(f.valor) if f.valor else 'nada' }}</td><td class="n">{{ dinheiro(f.mediana) }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+<p class="nota">Mediana: dos 12 meses anteriores a cada mês. Fora do padrão: o mês passou de 1,8 vez ou ficou abaixo da metade da mediana dos 12 meses anteriores, com diferença de pelo menos R$ 20 mil. Quando 10% ou mais dos municípios fogem no mesmo mês e sentido, é movimento geral dos pagamentos da ANP. O arquivo da ANP traz só o total pago em cada mês: não separa atraso, acerto ou diferença de meses anteriores, por isso não estimamos quanto foi extra. O motivo de {{ m.nome }} receber royalties (município produtor, confrontante com campos no mar, zona de produção ou instalações de embarque) também não vem nesses dados.</p>
+</div>
+</section>
+
+{% if m.relatorio %}
+<section class="miolo secao">
+<div class="cartao relatorio-chamada">
+<p class="olho">Novo · grátis</p>
+<h2>Relatório completo de {{ m.nome }} ({{ m.uf }})</h2>
+<p>População, clima, eleição de 2024, PIB, emprego e salários, Bolsa Família, Ideb, receitas e despesas da prefeitura, repasses da União e emendas, com a fonte oficial de cada número. No Economia em Números, portal da mesma família.</p>
+<p><a class="botao" href="{{ m.relatorio }}" data-goatcounter-click="relatorio/abrir/oleo-royalties/{{ m.ibge }}" data-goatcounter-title="Relatório do município a partir dos royalties do Óleo em Números">Ver o relatório e salvar em PDF</a></p>
+</div>
+</section>
+{% endif %}
 
 <section class="miolo secao lado">
 <div class="cartao principal">
@@ -49,7 +93,7 @@
 <table>
 <tbody>
 {% for x in m.serie_ult12 %}
-<tr><th scope="row">{{ mes_extenso(x.mes) }}</th><td class="n">{{ dinheiro(x.valor) if x.valor else '—' }}</td></tr>
+<tr><th scope="row">{{ mes_extenso(x.mes) }}{% if m.fora_meses and x.mes in m.fora_meses %} <span class="legenda" title="Fora do padrão dos 12 meses anteriores">· fora do padrão</span>{% endif %}</th><td class="n">{{ dinheiro(x.valor) if x.valor else '—' }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
