@@ -328,3 +328,12 @@ a.card.resumo-home h3 { font-size: 24px; }
 /* royalties: mês fora do padrão e chamada para o relatório do município (Economia em Números) */
 .fora-padrao { border-left: 4px solid #B58900; }
 .relatorio-chamada { border-left: 4px solid var(--cor); }
+/* Radar do Município: lista de espera */
+.radar details{margin-top:12px}
+.radar summary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--cor);color:#fff;font-weight:600;cursor:pointer;list-style:none}
+.radar summary::-webkit-details-marker{display:none}
+.radar summary:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
+.radar form{margin-top:16px}
+.sug label.aceite{display:flex;align-items:flex-start;gap:10px;font-weight:400}
+.sug label.aceite input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}
+.radar-ok{font-weight:600}
