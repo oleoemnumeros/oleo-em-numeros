@@ -607,6 +607,11 @@ def test_links_da_familia_por_municipio(base, tmp_path, monkeypatch):
     # relatório completo da cidade no Economia, com evento por origem e código IBGE (sem dado pessoal)
     assert 'href="https://economiaemnumeros.com.br/municipios/rio-de-janeiro/marica/relatorio/"' in html
     assert 'data-goatcounter-click="relatorio/abrir/oleo-royalties/3302700"' in html
+    # Radar: lista de espera com consentimento e eventos por cidade; Maricá tem página no Comex, então cita exportações
+    assert 'data-goatcounter-click="radar/clique/oleo-royalties/3302700"' in html and 'data-evento="radar/cadastro/oleo-royalties/3302700"' in html
+    assert 'name="consentimento"' in html and "royalties, FPM e exportações" in html and "O Radar ainda não existe" in html
+    assert (tmp_path / "site" / "radar.js").exists()
+    assert 'id="radar"' in (tmp_path / "site" / "privacidade" / "index.html").read_text("utf-8")
     pojuca = (tmp_path / "site" / "royalties" / "bahia" / "pojuca" / "index.html").read_text("utf-8")
     assert "Mais sobre" not in pojuca and "relatorio/abrir/" not in pojuca
     indice = json.loads((tmp_path / "site" / "royalties" / "indice.json").read_text("utf-8"))

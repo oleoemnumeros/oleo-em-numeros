@@ -865,6 +865,7 @@ def gerar(dados: Path, saida: Path, teste: bool = False, limpos: bool = False, u
     shutil.copy(AQUI / "estatico" / "estilo.css", saida / "estilo.css")
     shutil.copy(AQUI / "estatico" / "familia.js", saida / "familia.js")
     shutil.copy(AQUI / "estatico" / "etanol.js", saida / "etanol.js")
+    shutil.copy(AQUI / "estatico" / "radar.js", saida / "radar.js")
     shutil.copy(AQUI / "estatico" / "familia-compartilhar.js", saida / "familia-compartilhar.js")
     shutil.copy(AQUI / "estatico" / "familia-busca.js", saida / "familia-busca.js")
     (saida / "busca-geral.json").write_text(json.dumps(busca, ensure_ascii=False, separators=(",", ":")), "utf-8")
