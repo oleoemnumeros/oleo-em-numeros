@@ -1,0 +1,28 @@
+{# Radar do Município: teste com lista de espera (o produto ainda não existe). Mesmo bloco do Economia em Números.
+   Eventos no GoatCounter: radar/clique/oleo-royalties/<ibge> e radar/cadastro/oleo-royalties/<ibge>. #}
+{% if site.contato and m.ibge %}
+{% set cid = m.nome ~ ' (' ~ m.uf ~ ')' %}
+{% set exporta = (m.familia or []) | selectattr('portal', 'equalto', 'Comex em Números') | list %}
+{% set termo = 'Aceito receber por e-mail avisos sobre o Radar do Município' %}
+<section class="miolo secao">
+<div class="cartao radar">
+<p class="olho">Em teste · lista de espera</p>
+<h2>Radar de {{ m.nome }}</h2>
+<p>Um aviso por e-mail quando sair dado novo da cidade: {% if exporta %}royalties, FPM e exportações{% else %}royalties e FPM{% endif %}, com a variação e a posição no ranking. O Radar ainda não existe: queremos saber se interessa. O preço em estudo é de R$ 29,90 por mês. Entrar na lista é grátis e não gera cobrança.</p>
+<details><summary data-goatcounter-click="radar/clique/oleo-royalties/{{ m.ibge }}" data-goatcounter-title="Radar: abriu o formulário">Quero saber do Radar</summary>
+<form class="sug radar-form" method="post" action="https://formsubmit.co/{{ site.contato }}" data-ajax="https://formsubmit.co/ajax/{{ site.contato }}" data-evento="radar/cadastro/oleo-royalties/{{ m.ibge }}">
+<label>Seu e-mail<input type="email" name="email" required maxlength="120" autocomplete="email"></label>
+<label class="aceite"><input type="checkbox" name="consentimento" value="{{ termo }}" required><span>{{ termo }}. Posso sair da lista quando quiser. <a href="{{ u('privacidade/') }}#radar">Como usamos o seu e-mail</a></span></label>
+<input type="hidden" name="_subject" value="[Radar] {{ cid }}">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="cidade" value="{{ cid }}">
+<input type="hidden" name="ibge" value="{{ m.ibge }}">
+<input type="hidden" name="origem" value="oleo-royalties">
+<input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button type="submit">Entrar na lista</button>
+<p class="sug-msg" role="status" aria-live="polite"></p>
+</form></details>
+</div>
+</section>
+<script src="{{ u('radar.js') }}" defer></script>
+{% endif %}
